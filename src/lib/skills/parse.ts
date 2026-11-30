@@ -20,7 +20,7 @@ import {
  * is checked afterwards, by the numbers guard (`numbers-guard.ts`).
  */
 
-export interface ParsedDraft {
+interface ParsedDraft {
   draft: SkillDraft;
   /** Items dropped because they did not parse. */
   malformed: number;

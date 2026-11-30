@@ -14,7 +14,7 @@ import { buttonHtml, escapeHtml, layout, oneLine, subjectLine, type RenderedEmai
 /** Lines shown per section; the rest are counted. */
 export const DUE_LINES_MAX = 25;
 
-export interface MaintenanceDueInput {
+interface MaintenanceDueInput {
   due: DueSubject;
   origin: string;
   checklistUrl: string;

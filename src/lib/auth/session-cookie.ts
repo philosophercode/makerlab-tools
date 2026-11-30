@@ -159,7 +159,7 @@ function asSessionPayload(value: unknown): SessionPayload | null {
 
 // ── Cookie plumbing ────────────────────────────────────────────────
 
-export interface CookieAttributes {
+interface CookieAttributes {
   httpOnly: true;
   sameSite: "lax";
   path: "/";

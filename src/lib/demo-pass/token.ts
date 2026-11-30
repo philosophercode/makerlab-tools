@@ -25,7 +25,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const encoder = new TextEncoder();
 
-export interface DemoPassClaim {
+interface DemoPassClaim {
   passId: string;
   /** When the pass ends, as the row said when the cookie was set. */
   expiresAt: Date;

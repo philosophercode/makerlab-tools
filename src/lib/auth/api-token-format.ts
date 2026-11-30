@@ -23,7 +23,7 @@ const DISPLAY_PREFIX_LENGTH = 8;
 /** base64url of 32 bytes, unpadded. */
 const TOKEN_BODY = /^[A-Za-z0-9_-]{43}$/;
 
-export interface GeneratedApiToken {
+interface GeneratedApiToken {
   /** The whole token. Shown once, never stored, never logged. */
   token: string;
   /** SHA-256 of {@link token}, hex — what `api_tokens.token_hash` holds. */

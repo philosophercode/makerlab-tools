@@ -9,7 +9,7 @@ import { NOTIFICATION_EVENT_DEFS, isNotificationDelivery, type NotificationDeliv
  * unsubscribe; v1.1's `/account` section writes the rest.
  */
 
-export interface StoredPreferences {
+interface StoredPreferences {
   emailEnabled: boolean;
   events: Partial<Record<NotificationEvent, NotificationDelivery>>;
   suppressedAt: Date | null;

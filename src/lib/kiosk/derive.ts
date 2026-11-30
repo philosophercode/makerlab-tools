@@ -162,7 +162,7 @@ export const SHIFT_EVERY_MS = 5 * 60_000;
 /** The nightly reload, in lab time (§5.2). */
 export const RELOAD_HOUR = 4;
 
-export type Staleness = "fresh" | "stale" | "offline";
+type Staleness = "fresh" | "stale" | "offline";
 
 /**
  * How much to trust what is on screen. `lastOkAt` is when the screen last got

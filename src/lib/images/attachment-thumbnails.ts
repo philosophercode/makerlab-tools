@@ -99,13 +99,13 @@ export function thumbnailStem(blobPathname: string, hash: string): string {
   return `thumbs/${withoutExtension}.${hash}`;
 }
 
-export interface ThumbnailCandidate {
+interface ThumbnailCandidate {
   id: string;
   blobPathname: string;
   publicUrl: string;
 }
 
-export interface ThumbnailDeps {
+interface ThumbnailDeps {
   db?: Db;
   /** Defaults to `createThumbnailIO()`; null means no store, and nothing is done. */
   io?: ThumbnailIO | null;

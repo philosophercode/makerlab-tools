@@ -127,7 +127,7 @@ interface CleanedImage {
 type CleanOutcome = { ok: true; image: CleanedImage } | { ok: false; note: CleanNote };
 
 /** The fill's verdict for every pixel, before feathering. */
-export interface Cutout {
+interface Cutout {
   /** 1 = backdrop (becomes transparent), 0 = product. */
   backdrop: Uint8Array;
   /** The backdrop colour the fill measured against. */

@@ -9,7 +9,7 @@ import { buttonHtml, escapeHtml, excerpt, factsHtml, layout, oneLine, subjectLin
  * it shows is handed in, and nothing it is handed carries an address.
  */
 
-export interface TicketFiledInput {
+interface TicketFiledInput {
   ticket: TicketSubject;
   surface: NotificationSurface | null;
   origin: string;

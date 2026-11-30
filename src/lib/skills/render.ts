@@ -29,7 +29,7 @@ import {
  * break the structure.
  */
 
-export interface SkillRenderMeta {
+interface SkillRenderMeta {
   toolName: string;
   slug: string;
   version: number;

@@ -23,7 +23,7 @@ export const DISCOVERY_HEADERS: Record<string, string> = {
   "Cache-Control": "public, max-age=300",
 };
 
-export interface ProtectedResourceMetadata {
+interface ProtectedResourceMetadata {
   resource: string;
   resource_name: string;
   authorization_servers: string[];

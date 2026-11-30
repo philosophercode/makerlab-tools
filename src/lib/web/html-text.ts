@@ -17,7 +17,7 @@ import type { ImageHint } from "./read-page.ts";
  * Plain Node: step code imports this.
  */
 
-export interface ExtractedPage {
+interface ExtractedPage {
   title: string | null;
   text: string;
   /**

@@ -11,20 +11,20 @@ import type { FloorPlan, MapStation, MapZone } from "./types";
  * cannot place is kept in `unplaced` and said, never dropped or guessed.
  */
 
-export interface WorkPlanEntry<T> {
+interface WorkPlanEntry<T> {
   tool: T;
   /** The station its map tag names, when there is one. */
   station: MapStation | null;
 }
 
-export interface WorkPlanZone<T> {
+interface WorkPlanZone<T> {
   zone: MapZone;
   /** `/map?highlight=<zone id>`. */
   href: string;
   tools: WorkPlanEntry<T>[];
 }
 
-export interface WorkPlan<T> {
+interface WorkPlan<T> {
   plan: FloorPlan;
   zones: WorkPlanZone<T>[];
   unplaced: T[];

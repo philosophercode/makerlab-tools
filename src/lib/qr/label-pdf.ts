@@ -27,7 +27,7 @@ import { lab } from "../lab/config.ts";
  * unaccented form, or "?".
  */
 
-export interface LabelSheetInput {
+interface LabelSheetInput {
   labels: LabelContent[];
   style: LabelStyle;
   sheet: SheetSetup;
@@ -41,7 +41,7 @@ export interface LabelSheetInput {
   title?: string;
 }
 
-export interface HelveticaFonts {
+interface HelveticaFonts {
   regular: PDFFont;
   bold: PDFFont;
 }

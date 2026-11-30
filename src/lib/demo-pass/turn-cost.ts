@@ -27,7 +27,7 @@ export interface CostedStep extends StepLike {
   usage?: { inputTokens?: number | undefined; outputTokens?: number | undefined };
 }
 
-export interface TurnCost {
+interface TurnCost {
   /** Dollars. */
   usd: number;
   /** Steps priced from their tokens because the Gateway reported no cost. */

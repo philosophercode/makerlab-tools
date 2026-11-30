@@ -37,7 +37,7 @@ import type { InventoryWriteResult } from "./result";
 /** Names this surface in the console line a missing audit event leaves behind. */
 const AUDIT_SURFACE = "inventory";
 
-export interface ToolStateChange {
+interface ToolStateChange {
   toolId: string;
   /** The token the panel received when it opened. */
   expectedRevision: Revision;

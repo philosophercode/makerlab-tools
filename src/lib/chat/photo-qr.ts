@@ -40,7 +40,7 @@ interface PublishedTool {
   units?: readonly { id: string; name: string }[];
 }
 
-export interface PhotoQrDeps {
+interface PhotoQrDeps {
   decode?: (bytes: Uint8Array) => Promise<string[]>;
   /** A published tool by id or slug, with its units (a unit label's code names one). */
   findPublished?: (idOrSlug: string) => Promise<PublishedTool | null>;

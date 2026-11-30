@@ -10,7 +10,7 @@ import { lab } from "./lab/config.ts";
  * vars (inlined at build time). `audience` is only used server-side in the
  * chat system prompt, so it stays private (`AUDIENCE`).
  */
-export interface SiteConfig {
+interface SiteConfig {
   /** Display name shown in headers and titles. */
   name: string;
   /** Institution or organization name. */

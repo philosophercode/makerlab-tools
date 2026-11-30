@@ -27,7 +27,7 @@ import { withRecentPhotos } from "./photo-parts";
  * callers a tight one.
  */
 
-export interface HistoryBudget {
+interface HistoryBudget {
   maxMessages: number;
   /** Characters of everything but inline photo bytes, across the kept messages. */
   maxChars: number;
@@ -42,7 +42,7 @@ export function historyBudgetFor(role: Role): HistoryBudget {
   return role === "anonymous" ? ANONYMOUS_HISTORY_BUDGET : SIGNED_IN_HISTORY_BUDGET;
 }
 
-export type BoundedHistory =
+type BoundedHistory =
   | { ok: true; messages: UIMessage[]; dropped: number }
   | { ok: false; reason: "invalid" | "too_long" };
 

@@ -25,7 +25,7 @@ export type DemoSignupField = (typeof DEMO_SIGNUP_FIELDS)[number];
 /** Why a field was refused: the key of the form's message for it. */
 export type DemoSignupFieldError = "required" | "tooLong" | "invalidEmail" | "invalid";
 
-export interface DemoSignupInput {
+interface DemoSignupInput {
   name: string;
   email: string;
   institution: string;
@@ -39,7 +39,7 @@ export interface DemoSignupInput {
  * `bot` is a filled honeypot, decided before anything else is checked: a bot
  * learns nothing about the rules from the answer it gets.
  */
-export type DemoSignupParse =
+type DemoSignupParse =
   | { kind: "valid"; value: DemoSignupInput }
   | { kind: "invalid"; fields: Partial<Record<DemoSignupField, DemoSignupFieldError>> }
   | { kind: "bot" };

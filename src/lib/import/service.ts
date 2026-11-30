@@ -65,7 +65,7 @@ export type StartImportError =
   | "no_text_in_pdf"
   | "blob_unavailable";
 
-export interface StartImportInput {
+interface StartImportInput {
   userId: string;
   /** Text sent directly — a paste, or the chat's list. */
   text?: string | null;

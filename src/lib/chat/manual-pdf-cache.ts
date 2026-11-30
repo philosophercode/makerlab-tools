@@ -23,7 +23,7 @@ const MAX_CACHED_CHARS = 40 * 1024 * 1024;
  * What is kept for one URL: the base64 bytes, alone or with facts read from
  * them once (the route keeps the page count beside them).
  */
-export type CachedValue = string | { data: string };
+type CachedValue = string | { data: string };
 
 interface Entry {
   value: CachedValue;

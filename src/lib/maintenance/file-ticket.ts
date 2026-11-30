@@ -14,7 +14,7 @@ import { invalidateMaintenance } from "../revalidate";
  * tells the student the report did not land (Article 4). A cache that cannot
  * be dropped is only logged, because the ticket is already safe.
  */
-export type ProblemTicket = Omit<NewMaintenanceLog, "type" | "status">;
+type ProblemTicket = Omit<NewMaintenanceLog, "type" | "status">;
 
 export async function fileProblemTicket(ticket: ProblemTicket): Promise<CreatedMaintenanceLog> {
   const record = await createMaintenanceLog({

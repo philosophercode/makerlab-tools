@@ -32,7 +32,7 @@ const GENERIC_BRANDS = new Set(["mif1", "msf1"]);
 const HEIF_MAX_PIXELS = 64_000_000;
 
 /** RGBA pixels, 4 bytes each, row by row. */
-export interface HeifPixels {
+interface HeifPixels {
   width: number;
   height: number;
   data: Uint8ClampedArray;

@@ -11,7 +11,7 @@ import type { FloorPlan } from "./types";
 
 const INDEXES = FLOOR_PLANS.map(indexPlan);
 
-export interface ToolLocation {
+interface ToolLocation {
   plan: FloorPlan;
   place: ToolPlace;
   /** `/map?highlight=<station tag or zone id>`. */

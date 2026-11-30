@@ -91,7 +91,7 @@ export function hasGoogleEnv(): boolean {
   return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
 
-export type AuthInstance = ReturnType<typeof createAuth>;
+type AuthInstance = ReturnType<typeof createAuth>;
 
 let cached: AuthInstance | null = null;
 let cachedKey = "";

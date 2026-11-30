@@ -27,7 +27,7 @@ import { noToolSkill, toolSkillForPrompt } from "./tool-skill";
  * Only the chat route uses this. The starter-answer runs and the evals read
  * through the uncached loaders, which run outside Next.
  */
-export interface FocusedToolContext {
+interface FocusedToolContext {
   toolManuals: ToolManualsForChat;
   resources: ToolResource[];
   toolSkill: ToolSkillForPrompt | null;

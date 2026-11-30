@@ -28,7 +28,7 @@ import type { Db } from "../db/types.ts";
 const RAW_RETENTION_DAYS = 30;
 const GAP_RETENTION_DAYS = 30;
 
-export interface UsageRollupResult {
+interface UsageRollupResult {
   /** Hourly rows written this run. */
   rollupRows: number;
   prunedEvents: number;

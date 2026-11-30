@@ -37,7 +37,7 @@ import { flattenTree, STARTER_TREE, type TaxonomyNode } from "./tree.ts";
 /** Handles whose `categories` table is known to have rows. */
 const seeded = new WeakSet<object>();
 
-export interface SeedReport {
+interface SeedReport {
   /** Rows written: 0 when the lab already had categories. */
   inserted: number;
 }
