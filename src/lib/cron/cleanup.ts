@@ -47,7 +47,7 @@ interface CleanupResult {
   rowsDeleted: number;
 }
 
-export interface CleanupOptions {
+interface CleanupOptions {
   db?: Db;
   now?: Date;
 }

@@ -12,7 +12,7 @@ import type { SqlClient } from "./sql.ts";
  * with `created_at` = the journal's `when` for that migration.
  */
 
-export interface MigrationState {
+interface MigrationState {
   /** The latest applied migration's `created_at` (the journal's `when`), or null when none. */
   latest: string | null;
   count: number;

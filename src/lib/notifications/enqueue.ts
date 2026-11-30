@@ -15,7 +15,7 @@ import { dedupeKeyFor, type NotificationEvent } from "./events.ts";
  * `ON CONFLICT (dedupe_key) DO NOTHING`, so the same event about the same
  * subject is queued once. Null means it was already there.
  */
-export interface EnqueueInput {
+interface EnqueueInput {
   event: NotificationEvent;
   subject: { type: string; id: string };
   surface?: NotificationSurface | null;

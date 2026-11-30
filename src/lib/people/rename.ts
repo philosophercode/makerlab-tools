@@ -25,13 +25,13 @@ import { normalizeName } from "./name";
  * address placeholder — `lib/auth/provider-name.ts`.
  */
 
-export type RenameError = "invalid_name" | "unknown_user" | "failed";
+type RenameError = "invalid_name" | "unknown_user" | "failed";
 
-export type RenameResult =
+type RenameResult =
   | { ok: true; name: string; changed: boolean; audited: boolean }
   | { ok: false; error: RenameError };
 
-export interface RenameInput {
+interface RenameInput {
   /** Who is making the change — the audit event's actor. */
   actorUserId: string | null;
   /** Whose name changes. The same id as the actor on `/account`. */

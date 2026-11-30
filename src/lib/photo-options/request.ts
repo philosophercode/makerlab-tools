@@ -17,7 +17,7 @@ import { findPhotoOptions } from "../../workflows/photo-options";
  * whose start failed stays spent: the ledger counts presses.
  */
 
-export type PhotoSearchRequestResult =
+type PhotoSearchRequestResult =
   | { ok: true; searchId: string }
   | { ok: false; error: "not_found" | "photo_search_running" | "daily_limit" | "start_failed" };
 

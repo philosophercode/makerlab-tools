@@ -47,7 +47,7 @@ export function placeKey(name: string): string {
     .join(" / ");
 }
 
-export interface PlanIndex {
+interface PlanIndex {
   plan: FloorPlan;
   zoneById: Map<string, MapZone>;
   zoneByName: Map<string, MapZone>;
@@ -105,7 +105,7 @@ export function placeId(place: ToolPlace): string {
   return place.station?.id ?? place.zone.id;
 }
 
-export interface Placement<T> {
+interface Placement<T> {
   /** Tools per zone id, in the order given. Every zone has an entry, empty or not. */
   byZone: Map<string, T[]>;
   /** Tools per station id — only stations holding at least one tool. */

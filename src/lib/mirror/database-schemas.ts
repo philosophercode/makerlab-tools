@@ -42,7 +42,7 @@ type MirrorPropertyType =
   | "files"
   | "relation";
 
-export interface MirrorPropertySpec {
+interface MirrorPropertySpec {
   name: string;
   type: MirrorPropertyType;
   /** For a relation: the entity whose database it points at. */

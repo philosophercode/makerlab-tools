@@ -28,13 +28,13 @@ export interface ManualPdfSource {
   ownStore: boolean;
 }
 
-export interface FetchManualPdfOptions {
+interface FetchManualPdfOptions {
   maxBytes: number;
   timeoutMs: number;
   userAgent: string;
 }
 
-export type ManualPdfResult = { ok: true; bytes: Uint8Array } | { ok: false; reason: string };
+type ManualPdfResult = { ok: true; bytes: Uint8Array } | { ok: false; reason: string };
 
 export async function fetchManualPdf(source: ManualPdfSource, opts: FetchManualPdfOptions): Promise<ManualPdfResult> {
   const fetched = source.ownStore ? await fetchOwn(source.url, opts) : await fetchExternal(source.url, opts);

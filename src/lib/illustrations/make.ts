@@ -51,11 +51,11 @@ import { buildIllustrationPrompt, type PromptCatalogEntry } from "./prompt";
 
 export type IllustrationRefusal = "off" | "unavailable" | "sign_in" | "nothing_to_draw" | "person_limit" | "lab_budget" | "failed";
 
-export type MakeIllustrationResult =
+type MakeIllustrationResult =
   | { ok: true; id: string; url: string; width: number; height: number; kind: IllustrationKind; costUsd: number }
   | { ok: false; reason: IllustrationRefusal };
 
-export interface MakeIllustrationInput {
+interface MakeIllustrationInput {
   userId: string | null | undefined;
   kind: IllustrationKind;
   description: string;
@@ -63,7 +63,7 @@ export interface MakeIllustrationInput {
   catalog: readonly PromptCatalogEntry[];
 }
 
-export interface MakeIllustrationDeps {
+interface MakeIllustrationDeps {
   db?: Db;
   store?: BlobStore;
   now?: Date;

@@ -20,7 +20,7 @@ import type { InventoryWriteResult } from "./result";
  * explicit that those are deliberately not logged. Publishing it is not, and
  * that is in `./tool-state.ts`.
  */
-export interface SaveToolFieldsInput {
+interface SaveToolFieldsInput {
   toolId: string;
   patch: ToolPatch;
   /** The token the panel received when it opened. */

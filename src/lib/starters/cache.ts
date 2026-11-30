@@ -78,7 +78,7 @@ export async function servableStarterAnswers(
 }
 
 /** One chip as the admin view and the refresh see it. */
-export interface ChipState {
+interface ChipState {
   question: string;
   status: ChipStatus;
   score: number | null;

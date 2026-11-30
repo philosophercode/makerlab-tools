@@ -48,7 +48,7 @@ const PASSAGES_PER_QUERY = 4;
 /** Search as lab staff: private and hidden manuals included (spec §8 of the manual text spec). */
 const STAFF_VIEWER = { role: "admin" as const };
 
-export interface ToolManualContext extends ToolManualPage {
+interface ToolManualContext extends ToolManualPage {
   /** `passages` when the text came from search, `digest` when from the stored pages. */
   mode: "passages" | "digest";
 }

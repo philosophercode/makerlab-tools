@@ -12,7 +12,7 @@ import { create } from "qrcode";
 
 export type QrErrorLevel = "L" | "M" | "Q" | "H";
 
-export interface QrMatrix {
+interface QrMatrix {
   /** Modules per side, without a quiet zone. */
   size: number;
   /** Row-major; true is a dark module. */
@@ -53,7 +53,7 @@ export function qrPathData(matrix: QrMatrix, offset = 0): string {
   return parts.join("");
 }
 
-export interface QrSvgOptions {
+interface QrSvgOptions {
   level?: QrErrorLevel;
   /** Quiet zone in modules; 4 is the standard's (a code on its own needs it). */
   margin?: number;

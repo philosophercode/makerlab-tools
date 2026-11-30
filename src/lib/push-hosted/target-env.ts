@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
  * error text a driver produces.
  */
 
-export type EnvMap = Record<string, string>;
+type EnvMap = Record<string, string>;
 
 /** `KEY=value` lines as `vercel env pull` writes them: optional quotes, `#` comments, `export `. */
 export function parseEnvFile(text: string): EnvMap {
@@ -43,7 +43,7 @@ export type BlobCredentials =
   | { kind: "token"; token: string }
   | { kind: "oidc"; storeId: string; oidcToken: string };
 
-export interface TargetCredentials {
+interface TargetCredentials {
   /** The variable the connection string came from (named in output; its value never is). */
   databaseVar: string;
   databaseUrl: string;

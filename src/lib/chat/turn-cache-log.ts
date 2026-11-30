@@ -10,7 +10,7 @@
  */
 
 /** The part of an AI SDK step's usage this reads. */
-export interface UsageLike {
+interface UsageLike {
   inputTokens?: number | undefined;
   outputTokens?: number | undefined;
   inputTokenDetails?: { cacheReadTokens?: number | undefined };

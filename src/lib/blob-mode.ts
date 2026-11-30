@@ -33,7 +33,7 @@
  * Not `server-only`: the manual archiver and the Notion import run under plain
  * Node, where that package throws. Relative, `.ts`-suffixed imports only.
  */
-export type BlobMode = "vercel" | "local" | "none";
+type BlobMode = "vercel" | "local" | "none";
 
 /** A Vercel Blob store is linked, by token or by store id + OIDC (see {@link blobMode}). */
 export function hasVercelBlobStore(): boolean {
@@ -62,7 +62,7 @@ export type BlobAccess = "public" | "private";
  * OIDC token — which is exactly what every call did before there were two
  * stores.
  */
-export interface BlobCredentials {
+interface BlobCredentials {
   token?: string;
   storeId?: string;
 }
