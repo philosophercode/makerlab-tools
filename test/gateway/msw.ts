@@ -46,12 +46,12 @@ import {
  * `AI_GATEWAY_API_KEY` (any value) — the handlers never check it.
  */
 
-export type LanguageReply = WireLanguageBody | WireStreamPart[] | WireError;
-export type ImageReply = WireImageBody | WireError;
+type LanguageReply = WireLanguageBody | WireStreamPart[] | WireError;
+type ImageReply = WireImageBody | WireError;
 
-export type EmbeddingReply = WireEmbeddingBody | WireError;
+type EmbeddingReply = WireEmbeddingBody | WireError;
 
-export interface GatewayStubs {
+interface GatewayStubs {
   language?: (req: ParsedLanguageRequest, callIndex: number) => LanguageReply | Promise<LanguageReply>;
   image?: (req: ParsedImageRequest, callIndex: number) => ImageReply | Promise<ImageReply>;
   /** Job `embed` (manual passages and queries). */

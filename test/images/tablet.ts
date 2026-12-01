@@ -14,7 +14,7 @@ import { Canvas, type Rgba } from "./synthetic.ts";
  * Deterministic: the same options paint the same pixels.
  */
 
-export interface TabletOptions {
+interface TabletOptions {
   width: number;
   height: number;
   /** White backdrop between the frame and the tablet, px. */

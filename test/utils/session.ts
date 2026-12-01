@@ -26,7 +26,7 @@ import type { Db } from "../../src/lib/db/types";
 
 export { BETTER_AUTH_SESSION_COOKIE, signCookieValue };
 
-export interface SeedUserOptions {
+interface SeedUserOptions {
   /** Fix the id, for a test that asserts on a specific `created_by` value. */
   id?: string;
   email?: string;
@@ -111,7 +111,7 @@ export interface SignedInSession {
   cookie: string;
 }
 
-export interface SignInAsOptions {
+interface SignInAsOptions {
   /** Seconds from now until the session row expires. Negative for an expired one. */
   expiresInSeconds?: number;
   /** Sign the cookie with a different secret, to test a forged one. */

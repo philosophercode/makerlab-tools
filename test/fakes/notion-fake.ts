@@ -57,7 +57,7 @@ export interface NotionFakeMatch {
   path?: RegExp;
 }
 
-export interface FakeProperty {
+interface FakeProperty {
   id: string;
   name: string;
   type: string;
@@ -109,7 +109,7 @@ export interface NotionFake {
   reset(): void;
 }
 
-export interface NotionFakeOptions {
+interface NotionFakeOptions {
   token: string;
   pages?: { id: string; title: string }[];
 }
