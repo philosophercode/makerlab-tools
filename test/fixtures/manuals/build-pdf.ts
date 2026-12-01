@@ -42,14 +42,14 @@ export interface PdfImage {
   place: [number, number, number, number, number, number];
 }
 
-export interface PdfOutlineItem {
+interface PdfOutlineItem {
   title: string;
   /** 1-based page the bookmark opens. */
   page: number;
   children?: PdfOutlineItem[];
 }
 
-export interface PdfPageLabelRange {
+interface PdfPageLabelRange {
   /** 1-based first page of the range. */
   startPage: number;
   /** `r` lower roman, `D` decimal. */
@@ -60,7 +60,7 @@ export interface PdfPageLabelRange {
   start?: number;
 }
 
-export interface BuildPdfOptions {
+interface BuildPdfOptions {
   pages: PdfPage[];
   outline?: PdfOutlineItem[];
   pageLabels?: PdfPageLabelRange[];

@@ -29,7 +29,7 @@ import {
  * run far under the provider's per-second limit (Article 4).
  */
 
-export interface DeliverySummary {
+interface DeliverySummary {
   notificationId: string;
   outcomes: Array<DeliveryOutcome["state"] | "error">;
 }
@@ -40,7 +40,7 @@ export async function deliverNotification(notificationId: string): Promise<Deliv
   return deliverAll(notificationId);
 }
 
-export type ReminderSummary =
+type ReminderSummary =
   | { labDate: string; queued: false; reason: "nothing_due" | "already_queued" }
   | { labDate: string; queued: true; delivery: DeliverySummary };
 

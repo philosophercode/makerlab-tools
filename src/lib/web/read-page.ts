@@ -58,7 +58,7 @@ export interface ReadPageResult {
 const HTMLISH = new Set(["text/html", "application/xhtml+xml", "text/plain", "application/xml", "text/xml"]);
 const ACCEPT = "text/html,application/xhtml+xml,application/pdf;q=0.9,text/plain;q=0.8,*/*;q=0.1";
 
-export interface ReadPageOptions {
+interface ReadPageOptions {
   signal: AbortSignal;
   allowedHosts?: readonly string[];
   /**
