@@ -6,6 +6,8 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { deleteSessionCookie } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins/admin";
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
 import { mcp } from "@better-auth/mcp";
 
 import { markFirstSignIn } from "../data/users";
@@ -340,6 +342,19 @@ export function createAuth(db: Db) {
         // Same lifetimes as before: an hour per access token, 30 days per refresh.
         accessTokenExpiresIn: 60 * 60,
         refreshTokenExpiresIn: SESSION_MAX_AGE_SECONDS,
+      }),
+      // Client ID Metadata Documents (MCP authorization spec 2026-07-28): a
+      // client may skip registration and use an HTTPS URL as its `client_id`;
+      // the provider fetches the JSON document there (claude.ai, VS Code and
+      // others publish one) and records the client from it. Adding the server
+      // in an app is then just pasting its URL. The fetch transport resolves
+      // DNS once, refuses private addresses and never follows redirects (SSRF
+      // guard). Every authorization still goes through the consent page, which
+      // names the redirect host — for these clients, the domain that serves
+      // the document.
+      cimd({
+        fetchClientMetadataResource,
+        metadataProfile: "mcp-2026-07-28",
       }),
       // Development-only sign-in (auth spec amendment 2026-09-24): one
       // server-only endpoint with no URL, inert unless `next dev` with

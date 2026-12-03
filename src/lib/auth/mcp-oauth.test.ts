@@ -9,6 +9,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { GET as AUTH_GET, POST as AUTH_POST } from "../../app/api/auth/[...all]/route";
 import { GET as AUTHORIZATION_SERVER_AT } from "../../app/.well-known/oauth-authorization-server/[[...issuer]]/route";
+import { GET as OPENID_CONFIGURATION_AT } from "../../app/.well-known/openid-configuration/[[...issuer]]/route";
 import { GET as PROTECTED_RESOURCE } from "../../app/.well-known/oauth-protected-resource/[[...resource]]/route";
 import { POST as MCP_POST } from "../../app/api/mcp/route";
 import { POST as SIGNED_IN_POST } from "../../app/api/mcp/signed-in/route";
@@ -155,6 +156,36 @@ describe("discovery", () => {
     const atIssuerPath = await AUTHORIZATION_SERVER(new Request(`${BASE}/.well-known/oauth-authorization-server/api/auth`), ["api", "auth"]);
     expect(await atIssuerPath.json()).toEqual(body);
     expect((await AUTHORIZATION_SERVER(new Request(`${BASE}/.well-known/oauth-authorization-server/x`), ["x"])).status).toBe(404);
+  });
+
+  it("serves OpenID Connect discovery at the origin, matching the authorization server metadata", async () => {
+    const as = await (await AUTHORIZATION_SERVER(new Request(`${BASE}/.well-known/oauth-authorization-server`))).json();
+    for (const issuer of [undefined, ["api", "auth"]]) {
+      const res = await OPENID_CONFIGURATION_AT(new Request(`${BASE}/.well-known/openid-configuration`), {
+        params: Promise.resolve({ issuer }),
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("access-control-allow-origin")).toBe("*");
+      const body = await res.json();
+      expect(body).toMatchObject({
+        issuer: as.issuer,
+        authorization_endpoint: as.authorization_endpoint,
+        token_endpoint: as.token_endpoint,
+        registration_endpoint: as.registration_endpoint,
+        code_challenge_methods_supported: ["S256"],
+      });
+    }
+    // The provider's own path-appended location answers through the auth route.
+    const appended = await AUTH_GET(new Request(`${BASE}/api/auth/.well-known/openid-configuration`, { headers: { "x-forwarded-for": "198.51.100.40" } }));
+    expect(appended.status).toBe(200);
+    expect((await appended.json()).issuer).toBe(as.issuer);
+    const other = await OPENID_CONFIGURATION_AT(new Request(`${BASE}/.well-known/openid-configuration/x`), { params: Promise.resolve({ issuer: ["x"] }) });
+    expect(other.status).toBe(404);
+  });
+
+  it("advertises Client ID Metadata Documents, so a client can connect without registering", async () => {
+    const body = await (await AUTHORIZATION_SERVER(new Request(`${BASE}/.well-known/oauth-authorization-server`))).json();
+    expect(body.client_id_metadata_document_supported).toBe(true);
   });
 
   it("serves protected-resource metadata for both MCP URLs, and nothing else", async () => {

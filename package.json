@@ -53,6 +53,7 @@
   "dependencies": {
     "@ai-sdk/gateway": "^3.0.221",
     "@ai-sdk/react": "^3.0.318",
+    "@better-auth/cimd": "~1.7.29",
     "@better-auth/mcp": "~1.7.29",
     "@better-auth/oauth-provider": "~1.7.29",
     "@electric-sql/pglite": "^0.5.8",
