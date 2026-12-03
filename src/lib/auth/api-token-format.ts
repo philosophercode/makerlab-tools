@@ -57,3 +57,14 @@ export function prefixOf(token: string): string {
 export function displayPrefix(prefix: string): string {
   return `${API_TOKEN_PREFIX}${prefix}…`;
 }
+
+/**
+ * How an OAuth token (access, refresh) or authorization code is stored by the
+ * `@better-auth/mcp` provider: SHA-256, base64url, unpadded. Handed to the
+ * provider as `storeTokens` (`config.ts`) so that the provider and
+ * `findOAuthAccessToken` hash the same way by construction rather than by
+ * matching the library's default.
+ */
+export function hashOAuthToken(token: string): string {
+  return createHash("sha256").update(token, "utf8").digest("base64url");
+}

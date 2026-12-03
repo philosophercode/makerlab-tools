@@ -1,6 +1,7 @@
 import "server-only";
 
-import { authBaseUrl, READ_ONLY_SCOPE } from "../auth/config";
+import { AUTH_BASE_PATH, authBaseUrl } from "../auth/config";
+import { OAUTH_SCOPES } from "../auth/oauth-scopes";
 import { siteConfig } from "../site-config";
 
 /**
@@ -8,8 +9,9 @@ import { siteConfig } from "../site-config";
  *
  * Each MCP URL is a protected resource with its own metadata document, at
  * `/.well-known/oauth-protected-resource<path>`. Both name this deployment's
- * origin as the authorization server — the Better Auth `mcp` plugin — whose
- * own metadata `/.well-known/oauth-authorization-server` re-serves.
+ * Better Auth base URL (`<origin>/api/auth`) as the authorization server — the
+ * `@better-auth/mcp` provider — whose metadata
+ * `/.well-known/oauth-authorization-server/api/auth` serves.
  */
 
 /** The MCP paths that are protected resources. */
@@ -39,8 +41,9 @@ export function protectedResourceMetadata(path: string): ProtectedResourceMetada
   return {
     resource: `${origin}${normalized}`,
     resource_name: siteConfig.name,
-    authorization_servers: [origin],
+    // The OAuth provider's issuer (RFC 8414): the Better Auth base URL.
+    authorization_servers: [`${origin}${AUTH_BASE_PATH}`],
     bearer_methods_supported: ["header"],
-    scopes_supported: ["openid", "profile", "email", "offline_access", READ_ONLY_SCOPE],
+    scopes_supported: OAUTH_SCOPES,
   };
 }

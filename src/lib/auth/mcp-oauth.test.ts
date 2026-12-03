@@ -8,13 +8,14 @@ vi.mock("next/headers", () => nextHeadersMock());
 import { createHash, randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { GET as AUTH_GET, POST as AUTH_POST } from "../../app/api/auth/[...all]/route";
-import { GET as AUTHORIZATION_SERVER } from "../../app/.well-known/oauth-authorization-server/route";
+import { GET as AUTHORIZATION_SERVER_AT } from "../../app/.well-known/oauth-authorization-server/[[...issuer]]/route";
+import { GET as OPENID_CONFIGURATION_AT } from "../../app/.well-known/openid-configuration/[[...issuer]]/route";
 import { GET as PROTECTED_RESOURCE } from "../../app/.well-known/oauth-protected-resource/[[...resource]]/route";
 import { POST as MCP_POST } from "../../app/api/mcp/route";
 import { POST as SIGNED_IN_POST } from "../../app/api/mcp/signed-in/route";
 import { decideConsent, pendingConsentFor } from "../account/oauth-consent";
 import { getDb, resetDbForTests } from "../db/client";
-import { auditEvents, oauthAccessToken, oauthApplication, oauthConsent } from "../db/schema/index";
+import { auditEvents, oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken } from "../db/schema/index";
 import { signInAsNew, type SignedInSession } from "../../../test/utils/session";
 import { resetAuthForTests } from "./config";
 
@@ -22,12 +23,16 @@ import { resetAuthForTests } from "./config";
  * "Sign in with MakerLab" end to end (MCP access spec §3.4, Phase 3): the
  * discovery documents, dynamic client registration, the forced consent step,
  * read-only chosen on the consent page, the PKCE token exchange, and the MCP
- * route acting as the person who consented — all through the real Better Auth
- * `mcp` plugin on the demo PGlite database. Google is never involved: the
+ * route acting as the person who consented — all through the real
+ * `@better-auth/mcp` provider on the demo PGlite database. Google is never involved: the
  * person is signed in with a seeded session, as every auth test here does.
  */
 
 const BASE = "http://localhost";
+
+function AUTHORIZATION_SERVER(req: Request, issuer?: string[]) {
+  return AUTHORIZATION_SERVER_AT(req, { params: Promise.resolve({ issuer }) });
+}
 const REDIRECT = "https://claude.ai/api/mcp/auth_callback";
 
 beforeEach(async () => {
@@ -41,8 +46,9 @@ beforeEach(async () => {
   setMockHeaders();
   const db = await getDb();
   await db.delete(oauthAccessToken);
+  await db.delete(oauthRefreshToken);
   await db.delete(oauthConsent);
-  await db.delete(oauthApplication);
+  await db.delete(oauthClient);
   await db.delete(auditEvents);
 });
 
@@ -56,7 +62,7 @@ function pkce() {
 
 async function register(name = "Claude", ip = "192.0.2.10"): Promise<string> {
   const res = await AUTH_POST(
-    new Request(`${BASE}/api/auth/mcp/register`, {
+    new Request(`${BASE}/api/auth/oauth2/register`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": ip },
       body: JSON.stringify({ redirect_uris: [REDIRECT], token_endpoint_auth_method: "none", client_name: name }),
@@ -71,38 +77,45 @@ function authorizeUrl(clientId: string, challenge: string, prompt?: string): str
     response_type: "code",
     client_id: clientId,
     redirect_uri: REDIRECT,
-    scope: "openid profile email offline_access",
+    scope: "openid profile email offline_access write",
     state: "state-123",
     code_challenge: challenge,
     code_challenge_method: "S256",
     ...(prompt ? { prompt } : {}),
   });
-  return `${BASE}/api/auth/mcp/authorize?${query}`;
+  return `${BASE}/api/auth/oauth2/authorize?${query}`;
 }
 
 /** Walk registration → authorize → consent for `person`, answering the consent page's buttons. */
-async function consentFlow(person: SignedInSession, options: { accept: boolean; readOnly: boolean }) {
-  const clientId = await register();
+async function consentFlow(person: SignedInSession, options: { accept: boolean; readOnly: boolean; ip?: string }) {
+  const ip = options.ip ?? "192.0.2.10";
+  const clientId = await register("Claude", ip);
   const { verifier, challenge } = pkce();
   const res = await AUTH_GET(
-    new Request(authorizeUrl(clientId, challenge, "consent"), { headers: { cookie: person.cookie, "x-forwarded-for": "192.0.2.10" } })
+    new Request(authorizeUrl(clientId, challenge, "consent"), { headers: { cookie: person.cookie, "x-forwarded-for": ip } })
   );
   expect(res.status).toBe(302);
-  const consentPage = new URL(res.headers.get("location") ?? "", BASE);
-  expect(consentPage.pathname).toBe("/oauth/consent");
-  const consentCode = consentPage.searchParams.get("consent_code") ?? "";
+  const oauthQuery = consentQuery(res);
 
-  setMockHeaders({ cookie: person.cookie, "x-forwarded-for": "192.0.2.10" });
+  setMockHeaders({ cookie: person.cookie, "x-forwarded-for": ip });
   const headers = new Headers({ cookie: person.cookie });
-  const decision = await decideConsent({ consentCode, accept: options.accept, readOnly: options.readOnly }, headers);
-  return { clientId, verifier, consentCode, decision };
+  const decision = await decideConsent({ oauthQuery, accept: options.accept, readOnly: options.readOnly }, headers);
+  return { clientId, verifier, oauthQuery, decision };
 }
 
-async function exchange(clientId: string, code: string, verifier: string) {
+/** The signed query string of the consent page a 302 points at. */
+function consentQuery(res: Response): string {
+  const consentPage = new URL(res.headers.get("location") ?? "", BASE);
+  expect(consentPage.pathname).toBe("/oauth/consent");
+  expect(consentPage.searchParams.get("sig")).toBeTruthy();
+  return consentPage.search.slice(1);
+}
+
+async function exchange(clientId: string, code: string, verifier: string, ip = "192.0.2.10") {
   const res = await AUTH_POST(
-    new Request(`${BASE}/api/auth/mcp/token`, {
+    new Request(`${BASE}/api/auth/oauth2/token`, {
       method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": "192.0.2.10" },
+      headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": ip },
       body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: REDIRECT, client_id: clientId, code_verifier: verifier }),
     })
   );
@@ -133,20 +146,54 @@ describe("discovery", () => {
     expect(res.headers.get("access-control-allow-origin")).toBe("*");
     const body = await res.json();
     expect(body).toMatchObject({
-      issuer: BASE,
-      authorization_endpoint: `${BASE}/api/auth/mcp/authorize`,
-      token_endpoint: `${BASE}/api/auth/mcp/token`,
-      registration_endpoint: `${BASE}/api/auth/mcp/register`,
+      issuer: `${BASE}/api/auth`,
+      authorization_endpoint: `${BASE}/api/auth/oauth2/authorize`,
+      token_endpoint: `${BASE}/api/auth/oauth2/token`,
+      registration_endpoint: `${BASE}/api/auth/oauth2/register`,
       code_challenge_methods_supported: ["S256"],
     });
+    // RFC 8414's location for an issuer with a path serves the same document.
+    const atIssuerPath = await AUTHORIZATION_SERVER(new Request(`${BASE}/.well-known/oauth-authorization-server/api/auth`), ["api", "auth"]);
+    expect(await atIssuerPath.json()).toEqual(body);
+    expect((await AUTHORIZATION_SERVER(new Request(`${BASE}/.well-known/oauth-authorization-server/x`), ["x"])).status).toBe(404);
+  });
+
+  it("serves OpenID Connect discovery at the origin, matching the authorization server metadata", async () => {
+    const as = await (await AUTHORIZATION_SERVER(new Request(`${BASE}/.well-known/oauth-authorization-server`))).json();
+    for (const issuer of [undefined, ["api", "auth"]]) {
+      const res = await OPENID_CONFIGURATION_AT(new Request(`${BASE}/.well-known/openid-configuration`), {
+        params: Promise.resolve({ issuer }),
+      });
+      expect(res.status).toBe(200);
+      expect(res.headers.get("access-control-allow-origin")).toBe("*");
+      const body = await res.json();
+      expect(body).toMatchObject({
+        issuer: as.issuer,
+        authorization_endpoint: as.authorization_endpoint,
+        token_endpoint: as.token_endpoint,
+        registration_endpoint: as.registration_endpoint,
+        code_challenge_methods_supported: ["S256"],
+      });
+    }
+    // The provider's own path-appended location answers through the auth route.
+    const appended = await AUTH_GET(new Request(`${BASE}/api/auth/.well-known/openid-configuration`, { headers: { "x-forwarded-for": "198.51.100.40" } }));
+    expect(appended.status).toBe(200);
+    expect((await appended.json()).issuer).toBe(as.issuer);
+    const other = await OPENID_CONFIGURATION_AT(new Request(`${BASE}/.well-known/openid-configuration/x`), { params: Promise.resolve({ issuer: ["x"] }) });
+    expect(other.status).toBe(404);
+  });
+
+  it("advertises Client ID Metadata Documents, so a client can connect without registering", async () => {
+    const body = await (await AUTHORIZATION_SERVER(new Request(`${BASE}/.well-known/oauth-authorization-server`))).json();
+    expect(body.client_id_metadata_document_supported).toBe(true);
   });
 
   it("serves protected-resource metadata for both MCP URLs, and nothing else", async () => {
     const at = (resource?: string[]) =>
       PROTECTED_RESOURCE(new Request(`${BASE}/.well-known/oauth-protected-resource`), { params: Promise.resolve({ resource }) });
     const signedIn = await (await at(["api", "mcp", "signed-in"])).json();
-    expect(signedIn).toMatchObject({ resource: `${BASE}/api/mcp/signed-in`, authorization_servers: [BASE], bearer_methods_supported: ["header"] });
-    expect(signedIn.scopes_supported).toContain("read_only");
+    expect(signedIn).toMatchObject({ resource: `${BASE}/api/mcp/signed-in`, authorization_servers: [`${BASE}/api/auth`], bearer_methods_supported: ["header"] });
+    expect(signedIn.scopes_supported).toContain("write");
     expect((await (await at(["api", "mcp"])).json()).resource).toBe(`${BASE}/api/mcp`);
     expect((await (await at()).json()).resource).toBe(`${BASE}/api/mcp/signed-in`);
     expect((await at(["api", "chat"])).status).toBe(404);
@@ -189,7 +236,7 @@ describe("authorizing an MCP client", () => {
       expect(res.status).toBe(302);
       const location = new URL(res.headers.get("location") ?? "", BASE);
       expect(location.origin).toBe(BASE);
-      expect(location.pathname).toBe("/api/auth/mcp/authorize");
+      expect(location.pathname).toBe("/api/auth/oauth2/authorize");
       expect(location.searchParams.getAll("prompt")).toEqual(["consent"]);
       expect(location.searchParams.get("code")).toBeNull();
     }
@@ -203,8 +250,31 @@ describe("authorizing an MCP client", () => {
     const res = await AUTH_GET(new Request(url, { headers: { cookie: person.cookie, "x-forwarded-for": "198.51.100.6" } }));
     expect(res.status).toBe(302);
     const location = new URL(res.headers.get("location") ?? "", BASE);
-    expect(location.pathname).toBe("/api/auth/mcp/authorize");
+    expect(location.pathname).toBe("/api/auth/oauth2/authorize");
     expect(location.searchParams.getAll("prompt")).toEqual(["consent"]);
+  });
+
+  it("shows the consent page again for a client the person already allowed", async () => {
+    const person = await signInAsNew({ role: "user" });
+    const { clientId, decision } = await consentFlow(person, { accept: true, readOnly: true });
+    if (!decision.ok) throw new Error(decision.error);
+    const { challenge } = pkce();
+    const res = await AUTH_GET(
+      new Request(authorizeUrl(clientId, challenge, "consent"), { headers: { cookie: person.cookie, "x-forwarded-for": "198.51.100.7" } })
+    );
+    expect(res.status).toBe(302);
+    consentQuery(res);
+  });
+
+  it("refuses a POSTed authorization, whose prompt the route cannot rewrite", async () => {
+    const res = await AUTH_POST(
+      new Request(`${BASE}/api/auth/oauth2/authorize`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": "198.51.100.8" },
+        body: "response_type=code&client_id=x",
+      })
+    );
+    expect(res.status).toBe(403);
   });
 
   it("sends somebody who is not signed in to the sign-in page, carrying the request", async () => {
@@ -246,7 +316,7 @@ describe("authorizing an MCP client", () => {
     const { clientId, verifier, decision } = await consentFlow(person, { accept: true, readOnly: true });
     if (!decision.ok) throw new Error(decision.error);
     const { body } = await exchange(clientId, new URL(decision.redirectURI).searchParams.get("code") ?? "", verifier);
-    expect(body.scope.split(" ")).toContain("read_only");
+    expect(body.scope.split(" ")).not.toContain("write");
 
     const names = await mcpToolNames(body.access_token);
     expect(names).toContain("list_open_tickets");
@@ -263,77 +333,74 @@ describe("authorizing an MCP client", () => {
     expect(await db.select().from(oauthAccessToken)).toHaveLength(0);
   });
 
-  it("names the client and the redirect host from the pending row, only for its owner (security fix 2026-10-05)", async () => {
+  it("names the client and the redirect host only from a validly signed request (security fix 2026-10-05)", async () => {
     const owner = await signInAsNew({ role: "user" });
     const clientId = await register("Claude", "198.51.100.20");
     const { challenge } = pkce();
     const res = await AUTH_GET(
       new Request(authorizeUrl(clientId, challenge, "consent"), { headers: { cookie: owner.cookie, "x-forwarded-for": "198.51.100.20" } })
     );
-    const consentCode = new URL(res.headers.get("location") ?? "", BASE).searchParams.get("consent_code") ?? "";
+    const oauthQuery = consentQuery(res);
 
-    expect(await pendingConsentFor(consentCode, owner.user.id)).toEqual({ clientId, redirectHost: "claude.ai" });
-    const other = await signInAsNew({ role: "user" });
-    expect(await pendingConsentFor(consentCode, other.user.id)).toBeNull();
-    expect(await pendingConsentFor("not-a-code", owner.user.id)).toBeNull();
-    expect(await pendingConsentFor(consentCode, null)).toBeNull();
+    expect(await pendingConsentFor(oauthQuery, owner.user.id)).toEqual({
+      clientId,
+      redirectHost: "claude.ai",
+      scopes: ["openid", "profile", "email", "offline_access", "write"],
+      canWrite: true,
+    });
+    const tampered = new URLSearchParams(oauthQuery);
+    tampered.set("redirect_uri", "https://evil.example/cb");
+    expect(await pendingConsentFor(tampered.toString(), owner.user.id)).toBeNull();
+    expect(await pendingConsentFor("client_id=x&sig=y", owner.user.id)).toBeNull();
+    expect(await pendingConsentFor(oauthQuery, null)).toBeNull();
   });
 
-  it("does not let somebody else answer a person's consent request", async () => {
-    const owner = await signInAsNew({ email: "oauth-owner@cornell.edu" });
-    const clientId = await register();
+  it("refuses a decision on a tampered request", async () => {
+    const person = await signInAsNew({ email: "oauth-tamper@cornell.edu" });
+    const clientId = await register("Claude", "198.51.100.21");
     const { challenge } = pkce();
     const res = await AUTH_GET(
-      new Request(authorizeUrl(clientId, challenge, "consent"), { headers: { cookie: owner.cookie, "x-forwarded-for": "192.0.2.10" } })
+      new Request(authorizeUrl(clientId, challenge, "consent"), { headers: { cookie: person.cookie, "x-forwarded-for": "198.51.100.21" } })
     );
-    const consentCode = new URL(res.headers.get("location") ?? "", BASE).searchParams.get("consent_code") ?? "";
-
-    const intruder = await signInAsNew({ email: "oauth-intruder@cornell.edu" });
-    setMockHeaders({ cookie: intruder.cookie, "x-forwarded-for": "192.0.2.12" });
-    const decision = await decideConsent({ consentCode, accept: true, readOnly: false }, new Headers({ cookie: intruder.cookie }));
+    const tampered = new URLSearchParams(consentQuery(res));
+    tampered.set("scope", "write");
+    setMockHeaders({ cookie: person.cookie, "x-forwarded-for": "198.51.100.21" });
+    const decision = await decideConsent({ oauthQuery: tampered.toString(), accept: true, readOnly: false }, new Headers({ cookie: person.cookie }));
     expect(decision).toEqual({ ok: false, error: "expired" });
+  });
+
+  it("makes the grant read-only when the client never asked for write", async () => {
+    const person = await signInAsNew({ email: "oauth-noscope@cornell.edu", role: "admin" });
+    const clientId = await register("Claude", "198.51.100.22");
+    const { verifier, challenge } = pkce();
+    const url = new URL(authorizeUrl(clientId, challenge, "consent"));
+    url.searchParams.set("scope", "offline_access");
+    const res = await AUTH_GET(new Request(url, { headers: { cookie: person.cookie, "x-forwarded-for": "198.51.100.22" } }));
+    const oauthQuery = consentQuery(res);
+    expect((await pendingConsentFor(oauthQuery, person.user.id))?.canWrite).toBe(false);
+    setMockHeaders({ cookie: person.cookie, "x-forwarded-for": "198.51.100.22" });
+    const decision = await decideConsent({ oauthQuery, accept: true, readOnly: false }, new Headers({ cookie: person.cookie }));
+    if (!decision.ok) throw new Error(decision.error);
+    const { body } = await exchange(clientId, new URL(decision.redirectURI).searchParams.get("code") ?? "", verifier);
+    expect(await mcpToolNames(body.access_token)).not.toContain("update_ticket");
   });
 });
 
-describe("plugin endpoints the app does not expose (security audit 2026-10-23)", () => {
-  async function pendingAuthorization(owner: SignedInSession, ip: string) {
-    const clientId = await register("Claude", ip);
-    const { verifier, challenge } = pkce();
+describe("provider endpoints the app does not expose (security audit 2026-10-23, better-auth 1.7)", () => {
+  it("refuses the provider's HTTP consent endpoint, so consent always goes through the page", async () => {
+    const owner = await signInAsNew({ role: "admin" });
+    const clientId = await register("Claude", "198.51.100.31");
+    const { challenge } = pkce();
     const res = await AUTH_GET(
-      new Request(authorizeUrl(clientId, challenge, "consent"), { headers: { cookie: owner.cookie, "x-forwarded-for": ip } })
+      new Request(authorizeUrl(clientId, challenge, "consent"), { headers: { cookie: owner.cookie, "x-forwarded-for": "198.51.100.31" } })
     );
-    const consentCode = new URL(res.headers.get("location") ?? "", BASE).searchParams.get("consent_code") ?? "";
-    expect(consentCode).toBeTruthy();
-    return { clientId, verifier, consentCode };
-  }
-
-  it("will not exchange a consent code that is still waiting for consent", async () => {
-    const owner = await signInAsNew({ role: "admin" });
-    const { clientId, verifier, consentCode } = await pendingAuthorization(owner, "198.51.100.30");
-    const { status, body } = await exchange(clientId, consentCode, verifier);
-    expect(status).toBe(400);
-    expect(body.error).toBe("invalid_grant");
-    const db = await getDb();
-    expect(await db.select().from(oauthAccessToken)).toHaveLength(0);
-
-    // The person can still allow it afterwards, and the real code still works.
-    setMockHeaders({ cookie: owner.cookie, "x-forwarded-for": "198.51.100.30" });
-    const decision = await decideConsent({ consentCode, accept: true, readOnly: false }, new Headers({ cookie: owner.cookie }));
-    if (!decision.ok) throw new Error(decision.error);
-    const granted = await exchange(clientId, new URL(decision.redirectURI).searchParams.get("code") ?? "", verifier);
-    expect(granted.status).toBe(200);
-  });
-
-  it("refuses the plugin's HTTP consent endpoint, so nobody can answer another person's request", async () => {
-    const owner = await signInAsNew({ role: "admin" });
-    const { consentCode } = await pendingAuthorization(owner, "198.51.100.31");
-    const intruder = await signInAsNew({ role: "user" });
-    for (const path of ["/api/auth/oauth2/consent", "/api/auth/OAuth2/Consent/", "/api/auth/oauth2%2Fconsent"]) {
+    const oauthQuery = consentQuery(res);
+    for (const path of ["/api/auth/oauth2/consent", "/api/auth/OAuth2/Consent/", "/api/auth/oauth2%2Fconsent", "/api/auth/oauth2/continue"]) {
       const res = await AUTH_POST(
         new Request(`${BASE}${path}`, {
           method: "POST",
-          headers: { "content-type": "application/json", cookie: intruder.cookie, "x-forwarded-for": "198.51.100.31" },
-          body: JSON.stringify({ accept: true, consent_code: consentCode }),
+          headers: { "content-type": "application/json", cookie: owner.cookie, "x-forwarded-for": "198.51.100.31" },
+          body: JSON.stringify({ accept: true, oauth_query: oauthQuery }),
         })
       );
       expect(res.status).toBe(403);
@@ -342,17 +409,57 @@ describe("plugin endpoints the app does not expose (security audit 2026-10-23)",
     expect(await db.select().from(oauthConsent)).toHaveLength(0);
   });
 
-  it("refuses get-session, so an access token cannot read its refresh token", async () => {
-    const person = await signInAsNew({ role: "user" });
-    const { clientId, verifier, decision } = await consentFlow(person, { accept: true, readOnly: false });
-    if (!decision.ok) throw new Error(decision.error);
-    const { body } = await exchange(clientId, new URL(decision.redirectURI).searchParams.get("code") ?? "", verifier);
-    const res = await AUTH_GET(
-      new Request(`${BASE}/api/auth/mcp/get-session`, {
-        headers: { authorization: `Bearer ${body.access_token}`, "x-forwarded-for": "198.51.100.32" },
+  it.each([
+    ["POST", "/api/auth/oauth2/create-client"],
+    ["POST", "/api/auth/oauth2/update-client"],
+    ["POST", "/api/auth/oauth2/update-consent"],
+    ["GET", "/api/auth/oauth2/get-clients"],
+    ["GET", "/api/auth/oauth2/get-consents"],
+    ["POST", "/api/auth/oauth2/introspect"],
+    ["GET", "/api/auth/oauth2/userinfo"],
+    ["GET", "/api/auth/oauth2"],
+  ])("refuses %s %s", async (method, path) => {
+    const person = await signInAsNew({ role: "super_admin" });
+    const handler = method === "GET" ? AUTH_GET : AUTH_POST;
+    const res = await handler(
+      new Request(`${BASE}${path}`, {
+        method,
+        headers: { "content-type": "application/json", cookie: person.cookie, "x-forwarded-for": "198.51.100.33" },
+        ...(method === "POST" ? { body: JSON.stringify({ redirect_uris: [REDIRECT], skip_consent: true }) } : {}),
       })
     );
     expect(res.status).toBe(403);
-    expect(JSON.stringify(await res.json())).not.toContain(body.refresh_token);
+  });
+
+  it("stores access and refresh tokens hashed, never as issued", async () => {
+    const person = await signInAsNew({ role: "user" });
+    const { clientId, verifier, decision } = await consentFlow(person, { accept: true, readOnly: false });
+    if (!decision.ok) throw new Error(decision.error);
+    const { body } = await exchange(clientId, new URL(decision.redirectURI).searchParams.get("code") ?? "", verifier, "198.51.100.35");
+    expect(body.refresh_token).toBeTruthy();
+    const db = await getDb();
+    const stored = JSON.stringify([await db.select().from(oauthAccessToken), await db.select().from(oauthRefreshToken)]);
+    expect(stored).not.toContain(body.access_token);
+    expect(stored).not.toContain(body.refresh_token);
+  });
+
+  it("refreshes a token, and the refreshed one keeps the grant's scopes", async () => {
+    const person = await signInAsNew({ role: "admin" });
+    const { clientId, verifier, decision } = await consentFlow(person, { accept: true, readOnly: true });
+    if (!decision.ok) throw new Error(decision.error);
+    const first = await exchange(clientId, new URL(decision.redirectURI).searchParams.get("code") ?? "", verifier, "198.51.100.34");
+    const res = await AUTH_POST(
+      new Request(`${BASE}/api/auth/oauth2/token`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": "198.51.100.34" },
+        body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: first.body.refresh_token, client_id: clientId }),
+      })
+    );
+    const refreshed = await res.json();
+    expect(res.status, JSON.stringify(refreshed)).toBe(200);
+    expect(refreshed.access_token).not.toBe(first.body.access_token);
+    const names = await mcpToolNames(refreshed.access_token);
+    expect(names).toContain("list_open_tickets");
+    expect(names).not.toContain("update_ticket");
   });
 });

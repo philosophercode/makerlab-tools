@@ -137,8 +137,9 @@ Postgres table, discovered from the schema so a new table is included without an
 remembering. Three kinds of thing are left out on purpose
 (`src/lib/cron/backup-policy.ts`):
 
-- **Credentials.** `session`, `verification` and `oauth_access_token` are skipped; the tokens
-  on `account`, the client secret on `oauth_application` and the Notion token on
+- **Credentials.** `session`, `verification` and the OAuth token tables (`oauth_token`,
+  `oauth_refresh_token`, the legacy `oauth_access_token`) are skipped; the tokens
+  on `account`, the client secret on `oauth_client` and the Notion token on
   `notion_mirrors` are blanked. A backup must not double as a way to sign in.
 - **Manual search data.** `manual_pages` (page text) and `manual_chunks` (passages and their
   embeddings) are most of the bytes and are rebuilt from the stored PDFs. `manual_documents`

@@ -85,7 +85,7 @@ export interface CopyResult {
  *
  * `TRUNCATE … CASCADE` also empties tables that reference the copied ones
  * and are not copied themselves — the target's `session` rows (every hosted
- * sign-in ends) and `oauth_access_token` rows.
+ * sign-in ends) and the OAuth token rows.
  */
 export async function copyTables(
   source: SqlClient,

@@ -3105,6 +3105,7 @@
       "consentSignedOut": "Sign in first, then start the connection again from the app.",
       "readOnly": "Read-only",
       "readOnlyHint": "Let it look things up, but not file reports or change anything.",
+      "readOnlyOnly": "This app asked for read-only access: it can look things up, but not file reports or change anything.",
       "allow": "Allow",
       "deny": "Deny",
       "expired": "This request has expired or isn't yours. Start the connection again from the app.",

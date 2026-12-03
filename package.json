@@ -53,6 +53,9 @@
   "dependencies": {
     "@ai-sdk/gateway": "^3.0.221",
     "@ai-sdk/react": "^3.0.318",
+    "@better-auth/cimd": "~1.7.29",
+    "@better-auth/mcp": "~1.7.29",
+    "@better-auth/oauth-provider": "~1.7.29",
     "@electric-sql/pglite": "^0.5.8",
     "@electric-sql/pglite-pgvector": "^0.0.9",
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -60,7 +63,7 @@
     "@tanstack/react-table": "^8.21.3",
     "@vercel/blob": "^2.8.2",
     "ai": "^6.0.315",
-    "better-auth": "~1.6.25",
+    "better-auth": "~1.7.29",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",

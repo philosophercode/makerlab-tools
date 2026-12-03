@@ -1,8 +1,9 @@
 import { and, asc, desc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { getDb } from "../db/client.ts";
-import { apiTokens, oauthAccessToken, oauthApplication, oauthConsent, user } from "../db/schema/index.ts";
+import { apiTokens, oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken, user } from "../db/schema/index.ts";
 import type { Db } from "../db/types.ts";
-import { generateApiToken } from "../auth/api-token-format.ts";
+import { generateApiToken, hashOAuthToken } from "../auth/api-token-format.ts";
+import { isReadOnlyGrant } from "../auth/oauth-scopes.ts";
 import { isUuid } from "./uuid.ts";
 import { TOKEN_LIFETIME_DAYS, tokenExpiryFrom } from "../account/token-lifetime.ts";
 
@@ -15,9 +16,10 @@ import { TOKEN_LIFETIME_DAYS, tokenExpiryFrom } from "../account/token-lifetime.
  * stamps `revoked_at` rather than deleting the row, so the list can say
  * "revoked" and the audit trail's subject id keeps pointing at something.
  *
- * The OAuth half reads the Better Auth `mcp` plugin's tables — the library
- * writes them — to list a person's "Connected apps" and to revoke one, which
- * deletes that client's access tokens and consent for that person.
+ * The OAuth half reads the `@better-auth/mcp` provider's tables — the library
+ * writes them — to resolve a bearer, to list a person's "Connected apps" and
+ * to revoke one, which deletes that client's access and refresh tokens and
+ * consent for that person.
  *
  * Relative imports with `.ts` extensions, no `@/` alias and no `"server-only"`,
  * like every other module under `src/lib/data/`.
@@ -227,11 +229,12 @@ export type OAuthLookup =
   | { found: true; clientId: string; scopes: string[]; expired: boolean; user: BearerUser | null };
 
 /**
- * The OAuth access token the `mcp` plugin issued with this value. Read here
- * rather than through `auth.api.getMcpSession` because the plugin answers null
- * for an expired token and an unknown one alike, and the route has to tell the
- * client which (§3.1). The plugin stores the token as issued, so this is an
- * equality on its unique column.
+ * The OAuth access token the provider issued with this value. Read here
+ * rather than through the provider's introspection because that answers
+ * "inactive" for an expired token and an unknown one alike, and the route has
+ * to tell the client which (§3.1). The provider stores the token's hash
+ * (`hashOAuthToken`, its `storeTokens`), so this is an equality on that unique
+ * column. A revoked token, or one whose client was disabled, is unknown.
  */
 export async function findOAuthAccessToken(accessToken: string, options: ApiTokenOptions = {}): Promise<OAuthLookup> {
   const db = options.db ?? (await getDb());
@@ -239,8 +242,9 @@ export async function findOAuthAccessToken(accessToken: string, options: ApiToke
     .select({
       clientId: oauthAccessToken.clientId,
       scopes: oauthAccessToken.scopes,
-      expired: sql<boolean>`${oauthAccessToken.accessTokenExpiresAt} <= now()`,
-      disabled: oauthApplication.disabled,
+      expired: sql<boolean>`coalesce(${oauthAccessToken.expiresAt} <= now(), true)`,
+      revoked: sql<boolean>`${oauthAccessToken.revoked} is not null`,
+      disabled: oauthClient.disabled,
       user: {
         id: user.id,
         email: user.email,
@@ -252,14 +256,14 @@ export async function findOAuthAccessToken(accessToken: string, options: ApiToke
     })
     .from(oauthAccessToken)
     .leftJoin(user, eq(oauthAccessToken.userId, user.id))
-    .leftJoin(oauthApplication, eq(oauthAccessToken.clientId, oauthApplication.clientId))
-    .where(eq(oauthAccessToken.accessToken, accessToken))
+    .leftJoin(oauthClient, eq(oauthAccessToken.clientId, oauthClient.clientId))
+    .where(eq(oauthAccessToken.token, hashOAuthToken(accessToken)))
     .limit(1);
-  if (!row || row.disabled) return { found: false };
+  if (!row || row.disabled || row.revoked) return { found: false };
   return {
     found: true,
     clientId: row.clientId,
-    scopes: row.scopes.split(/\s+/).filter(Boolean),
+    scopes: row.scopes ?? [],
     expired: row.expired,
     user: row.user?.id ? row.user : null,
   };
@@ -272,43 +276,49 @@ export interface ConnectedApp {
   clientId: string;
   name: string | null;
   readOnly: boolean;
-  /** When the most recent access token was issued. */
+  /** When the person last allowed it. */
   lastIssuedAt: Date;
 }
 
 /**
- * The clients holding a grant for `userId` — any access token (live or
- * refreshable) or recorded consent. Newest first.
+ * The clients holding a grant for `userId`. Every token is issued under a
+ * consent (the consent page records one on Allow, and the auth route never
+ * lets an authorization skip it), so the consent rows are the list. Read-only
+ * is "the grant does not include `write`". Newest first.
  */
 export async function listConnectedApps(userId: string, options: ApiTokenOptions = {}): Promise<ConnectedApp[]> {
   const db = options.db ?? (await getDb());
   const rows = await db
     .select({
-      clientId: oauthAccessToken.clientId,
-      name: oauthApplication.name,
-      readOnly: sql<boolean>`bool_or(${oauthAccessToken.scopes} ~ '(^| )read_only( |$)')`,
-      lastIssuedAt: sql<Date>`max(${oauthAccessToken.createdAt})`,
+      clientId: oauthConsent.clientId,
+      name: oauthClient.name,
+      scopes: oauthConsent.scopes,
+      lastIssuedAt: sql<Date>`coalesce(${oauthConsent.updatedAt}, ${oauthConsent.createdAt}, now())`,
     })
-    .from(oauthAccessToken)
-    .leftJoin(oauthApplication, eq(oauthAccessToken.clientId, oauthApplication.clientId))
-    .where(eq(oauthAccessToken.userId, userId))
-    .groupBy(oauthAccessToken.clientId, oauthApplication.name)
-    .orderBy(desc(sql`max(${oauthAccessToken.createdAt})`), asc(oauthAccessToken.clientId));
-  return rows.map((row) => ({
-    clientId: row.clientId,
-    name: row.name,
-    readOnly: Boolean(row.readOnly),
-    lastIssuedAt: new Date(row.lastIssuedAt),
-  }));
+    .from(oauthConsent)
+    .leftJoin(oauthClient, eq(oauthConsent.clientId, oauthClient.clientId))
+    .where(eq(oauthConsent.userId, userId))
+    .orderBy(desc(sql`coalesce(${oauthConsent.updatedAt}, ${oauthConsent.createdAt})`), asc(oauthConsent.clientId));
+  const byClient = new Map<string, ConnectedApp>();
+  for (const row of rows) {
+    if (byClient.has(row.clientId)) continue;
+    byClient.set(row.clientId, {
+      clientId: row.clientId,
+      name: row.name,
+      readOnly: isReadOnlyGrant(row.scopes ?? []),
+      lastIssuedAt: new Date(row.lastIssuedAt),
+    });
+  }
+  return [...byClient.values()];
 }
 
-/** The name a client registered with, or null. */
+/** The name a client registered with, or null; undefined when there is no such client. */
 export async function oauthClientName(clientId: string, options: ApiTokenOptions = {}): Promise<string | null | undefined> {
   const db = options.db ?? (await getDb());
   const [row] = await db
-    .select({ name: oauthApplication.name })
-    .from(oauthApplication)
-    .where(eq(oauthApplication.clientId, clientId))
+    .select({ name: oauthClient.name })
+    .from(oauthClient)
+    .where(eq(oauthClient.clientId, clientId))
     .limit(1);
   return row ? row.name : undefined;
 }
@@ -329,11 +339,17 @@ export async function revokeConnectedApp(
       .delete(oauthAccessToken)
       .where(and(eq(oauthAccessToken.userId, userId), eq(oauthAccessToken.clientId, clientId)))
       .returning({ id: oauthAccessToken.id });
+    const refreshes = await tx
+      .delete(oauthRefreshToken)
+      .where(and(eq(oauthRefreshToken.userId, userId), eq(oauthRefreshToken.clientId, clientId)))
+      .returning({ id: oauthRefreshToken.id });
     const consents = await tx
       .delete(oauthConsent)
       .where(and(eq(oauthConsent.userId, userId), eq(oauthConsent.clientId, clientId)))
       .returning({ id: oauthConsent.id });
-    if (removed.length === 0 && consents.length === 0) return { ok: false as const, reason: "not_found" as const };
+    if (removed.length === 0 && refreshes.length === 0 && consents.length === 0) {
+      return { ok: false as const, reason: "not_found" as const };
+    }
     const name = (await oauthClientName(clientId, { db: tx as unknown as Db })) ?? null;
     return { ok: true as const, name };
   });

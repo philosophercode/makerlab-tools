@@ -11,11 +11,12 @@ import { decideConsentAction } from "./actions";
 
 /**
  * `/oauth/consent` — "*Claude* wants to access MakerLab as *you*" (MCP access
- * spec §3.4). The `mcp` plugin sends every authorization here (the auth route
- * forces `prompt=consent`), with a one-time `consent_code`. The page names the
- * app as it registered itself and the role it would act with, and offers
- * read-only. Nothing is granted until Allow; Deny sends the browser back to the
- * app with `access_denied`.
+ * spec §3.4). The OAuth provider sends every authorization here (the auth
+ * route forces `prompt=consent`), with the authorization request signed in the
+ * query string. The page names the app as it registered itself, where the
+ * grant would go and the role it would act with, and offers read-only. Nothing
+ * is granted until Allow; Deny sends the browser back to the app with
+ * `access_denied`.
  */
 
 export const metadata = {
@@ -37,7 +38,7 @@ async function Consent({ searchParams }: { searchParams: SearchParams }) {
   const t = await getTranslations("account.oauth");
   const tRoles = await getTranslations("admin.roles");
   const params = await searchParams;
-  const consentCode = typeof params.consent_code === "string" ? params.consent_code : "";
+  const oauthQuery = signedQueryFrom(params);
   const identity = await resolveIdentityFromHeaders();
 
   const crumbs = [{ label: t("eyebrow") }];
@@ -49,10 +50,10 @@ async function Consent({ searchParams }: { searchParams: SearchParams }) {
 
   // The demo identity (demo admin spec 2026-10-11) is nobody signed in too.
   if (hasNoSession(identity)) return refusal(t("consentSignedOut"));
-  // The client and where the code goes come from the pending authorization
-  // the consent code names, never from the query string (security fix
-  // 2026-10-05).
-  const pending = await pendingConsentFor(consentCode, identity.userId);
+  // The client and where the code goes come from the signed authorization
+  // request, checked against the client's registration — never from anything
+  // unsigned (security fix 2026-10-05).
+  const pending = await pendingConsentFor(oauthQuery, identity.userId);
   if (!pending) return refusal(t("expired"));
 
   const registered = await oauthClientName(pending.clientId).catch(() => undefined);
@@ -71,7 +72,17 @@ async function Consent({ searchParams }: { searchParams: SearchParams }) {
         </p>
         <p>{t("consentSafety")}</p>
       </Prose>
-      <OAuthConsent consentCode={consentCode} action={decideConsentAction} />
+      <OAuthConsent oauthQuery={oauthQuery} canWrite={pending.canWrite} action={decideConsentAction} />
     </PublicPage>
   );
+}
+
+/** The query string exactly as the provider signed it (repeated keys, such as `resource`, kept). */
+function signedQueryFrom(params: Record<string, string | string[] | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (typeof value === "string") query.append(key, value);
+    else if (Array.isArray(value)) for (const v of value) query.append(key, v);
+  }
+  return query.toString();
 }

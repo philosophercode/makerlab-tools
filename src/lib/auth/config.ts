@@ -6,9 +6,13 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { deleteSessionCookie } from "better-auth/cookies";
 import { nextCookies } from "better-auth/next-js";
 import { admin } from "better-auth/plugins/admin";
-import { mcp } from "better-auth/plugins";
+import { cimd } from "@better-auth/cimd";
+import { fetchClientMetadataResource } from "@better-auth/cimd/node";
+import { mcp } from "@better-auth/mcp";
 
 import { markFirstSignIn } from "../data/users";
+import { hashOAuthToken } from "./api-token-format";
+import { OAUTH_SCOPES } from "./oauth-scopes";
 import { dataSubstrate, getDb } from "../db/client";
 import * as schema from "../db/schema/index";
 import { emailBlockedError, emailNotAllowedError, isSignUpBlocked } from "./blocked-sign-in";
@@ -64,8 +68,7 @@ const OAUTH_LOGIN_PATH = "/oauth/sign-in";
 /** Where they approve (or refuse) the client, and choose read-only. */
 const OAUTH_CONSENT_PATH = "/oauth/consent";
 
-/** The scope a read-only OAuth grant carries (MCP access spec §3.4). */
-export const READ_ONLY_SCOPE = "read_only";
+export { WRITE_SCOPE } from "./oauth-scopes";
 
 /** 30 days. A session row lives this long unless it is refreshed or revoked. */
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
@@ -311,21 +314,47 @@ export function createAuth(db: Db) {
         adminRoles: ["super_admin"],
       }),
       // "Sign in with MakerLab" for MCP clients (MCP access spec §3.4): the
-      // OAuth authorization server, dynamic client registration and the
-      // discovery documents, served under /api/auth and re-served at the
-      // origin's /.well-known paths by `app/.well-known/*`. PKCE is required;
-      // every authorization goes through the consent page, which the auth
-      // route enforces (`forceConsent` in `app/api/auth/[...all]/route.ts`).
+      // OAuth 2.1 authorization server (`@better-auth/mcp`, which is
+      // `@better-auth/oauth-provider` configured for MCP), dynamic client
+      // registration and the discovery documents, served under /api/auth and
+      // re-served at the origin's /.well-known paths by `app/.well-known/*`.
+      // PKCE is required; every authorization goes through the consent page,
+      // which the auth route enforces (`forceConsent` in
+      // `app/api/auth/[...all]/route.ts`), and only the endpoints MCP clients
+      // need are reachable over HTTP (`isExposedOAuthPath`, same file).
       mcp({
         loginPage: OAUTH_LOGIN_PATH,
+        consentPage: OAUTH_CONSENT_PATH,
         resource: `${baseURL}/api/mcp/signed-in`,
-        oidcConfig: {
-          loginPage: OAUTH_LOGIN_PATH,
-          consentPage: OAUTH_CONSENT_PATH,
-          requirePKCE: true,
-          // Chosen on the consent page, never granted more than the role.
-          scopes: [READ_ONLY_SCOPE],
-        },
+        scopes: OAUTH_SCOPES,
+        // Opaque access tokens, stored hashed, instead of JWTs: the MCP route
+        // looks every token up (`findOAuthAccessToken`), so revoking a
+        // connected app, a role change or a ban lands on the next call rather
+        // than when a self-contained token expires. No `jwks` table either.
+        disableJwtPlugin: true,
+        storeTokens: { hash: (token) => hashOAuthToken(token) },
+        // claude.ai and ChatGPT connect by registering themselves; 1.7 turned
+        // this off by default. Registered clients are public (no secret) unless
+        // they ask otherwise, and get nothing until a person allows them.
+        allowDynamicClientRegistration: true,
+        allowUnauthenticatedClientRegistration: true,
+        clientRegistrationRequirePKCE: true,
+        // Same lifetimes as before: an hour per access token, 30 days per refresh.
+        accessTokenExpiresIn: 60 * 60,
+        refreshTokenExpiresIn: SESSION_MAX_AGE_SECONDS,
+      }),
+      // Client ID Metadata Documents (MCP authorization spec 2026-07-28): a
+      // client may skip registration and use an HTTPS URL as its `client_id`;
+      // the provider fetches the JSON document there (claude.ai, VS Code and
+      // others publish one) and records the client from it. Adding the server
+      // in an app is then just pasting its URL. The fetch transport resolves
+      // DNS once, refuses private addresses and never follows redirects (SSRF
+      // guard). Every authorization still goes through the consent page, which
+      // names the redirect host — for these clients, the domain that serves
+      // the document.
+      cimd({
+        fetchClientMetadataResource,
+        metadataProfile: "mcp-2026-07-28",
       }),
       // Development-only sign-in (auth spec amendment 2026-09-24): one
       // server-only endpoint with no URL, inert unless `next dev` with
