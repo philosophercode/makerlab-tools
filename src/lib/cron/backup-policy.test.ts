@@ -8,7 +8,10 @@ import {
   manualPages,
   notionMirrors,
   oauthAccessToken,
-  oauthApplication,
+  legacyOauthAccessToken,
+  oauthClient,
+  oauthConsent,
+  oauthRefreshToken,
   session,
   tools,
   toolSkills,
@@ -77,18 +80,22 @@ describe("DEPLOYMENT_BOUND (starter answers, staff shifts, chat illustrations, d
 });
 
 describe("EXCLUDED_TABLES", () => {
-  it("skips the three tables whose rows are live credentials", () => {
+  it("skips the tables whose rows are live credentials", () => {
     expect(isExcludedFromBackup(session)).toBe(true);
     expect(isExcludedFromBackup(verification)).toBe(true);
-    // The `mcp` plugin's OAuth access and refresh tokens (MCP access spec).
+    // The OAuth provider's access and refresh tokens (MCP access spec), its
+    // assertion replay guard, and the 1.6 plugin's token table.
     expect(isExcludedFromBackup(oauthAccessToken)).toBe(true);
-    expect(EXCLUDED_TABLES.size).toBe(3);
+    expect(isExcludedFromBackup(oauthRefreshToken)).toBe(true);
+    expect(isExcludedFromBackup(legacyOauthAccessToken)).toBe(true);
+    expect(EXCLUDED_TABLES.size).toBe(6);
   });
 
   it("keeps personal access tokens — hashes, never a token — and OAuth clients without their secret", () => {
     expect(isExcludedFromBackup(apiTokens)).toBe(false);
-    expect(isExcludedFromBackup(oauthApplication)).toBe(false);
-    const [row] = redactRows(getTableName(oauthApplication), [{ clientId: "c", clientSecret: "s", name: "Claude" }]) as Record<string, unknown>[];
+    expect(isExcludedFromBackup(oauthClient)).toBe(false);
+    expect(isExcludedFromBackup(oauthConsent)).toBe(false);
+    const [row] = redactRows(getTableName(oauthClient), [{ clientId: "c", clientSecret: "s", name: "Claude" }]) as Record<string, unknown>[];
     expect(row).toEqual({ clientId: "c", clientSecret: null, name: "Claude" });
   });
 

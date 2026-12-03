@@ -13,7 +13,7 @@ import {
   maintenanceLogs,
   notionMirrors,
   oauthAccessToken,
-  oauthApplication,
+  oauthClient,
   oauthConsent,
   pendingTools,
   projects,
@@ -72,15 +72,16 @@ async function populate({ db, target }: Cast) {
   await db.insert(session).values({ id: "s2", token: "tok-2", userId: target, expiresAt: new Date(Date.now() + 86_400_000) });
   await db.insert(account).values({ id: "a1", accountId: "google-sub", providerId: "google", userId: target });
   await db.insert(apiTokens).values({ userId: target, name: "Laptop", prefix: "abcd1234", tokenHash: "hash-1" });
-  await db.insert(oauthApplication).values({ id: "app1", clientId: "client-1", redirectUrls: "https://x.test/cb", type: "public" });
+  await db.insert(oauthClient).values({ id: "app1", clientId: "client-1", redirectUris: ["https://x.test/cb"] });
   await db.insert(oauthAccessToken).values({
     id: "oat1",
-    accessToken: "access-1",
-    accessTokenExpiresAt: new Date(Date.now() + 3_600_000),
+    token: "hash-1",
+    expiresAt: new Date(Date.now() + 3_600_000),
     clientId: "client-1",
     userId: target,
+    scopes: ["write"],
   });
-  await db.insert(oauthConsent).values({ id: "c1", clientId: "client-1", userId: target, consentGiven: true });
+  await db.insert(oauthConsent).values({ id: "c1", clientId: "client-1", userId: target, scopes: ["write"] });
   await db.insert(researchAllowances).values({ userId: target, extraItems: 50, expiresAt: new Date(Date.now() + 86_400_000) });
 
   const [ticket] = await db
@@ -151,8 +152,8 @@ describe("removeUserAccount", () => {
     expect(await count(db, "session", `user_id = '${target}'`)).toBe(0);
     expect(await count(db, "account", `user_id = '${target}'`)).toBe(0);
     expect(await count(db, "api_tokens", `user_id = '${target}'`)).toBe(0);
-    expect(await count(db, "oauth_access_token", `user_id = '${target}'`)).toBe(0);
-    expect(await count(db, "oauth_consent", `user_id = '${target}'`)).toBe(0);
+    expect(await count(db, "oauth_token", `user_id = '${target}'`)).toBe(0);
+    expect(await count(db, "oauth_grant", `user_id = '${target}'`)).toBe(0);
     expect(await count(db, "research_allowances", `user_id = '${target}'`)).toBe(0);
     // Nobody else's account moved.
     expect(await count(db, `"user"`, "true")).toBe(2);

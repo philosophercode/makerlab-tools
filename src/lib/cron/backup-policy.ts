@@ -4,7 +4,14 @@ import { account, session, verification } from "../db/schema/auth.ts";
 import { demoSignups } from "../db/schema/demo-signups.ts";
 import { manualChunks, manualPages } from "../db/schema/manuals.ts";
 import { notionMirrors } from "../db/schema/mirror.ts";
-import { oauthAccessToken, oauthApplication } from "../db/schema/access.ts";
+import {
+  legacyOauthAccessToken,
+  legacyOauthApplication,
+  oauthAccessToken,
+  oauthClient,
+  oauthClientAssertion,
+  oauthRefreshToken,
+} from "../db/schema/access.ts";
 import { staffShifts } from "../db/schema/staff-shifts.ts";
 import { starterAnswers } from "../db/schema/starter-answers.ts";
 import { chatIllustrations } from "../db/schema/illustrations.ts";
@@ -43,12 +50,15 @@ import { usageEvents, usageGaps } from "../db/schema/usage.ts";
  *    keeps its mapping and pages and asks its owner for the token again — the
  *    same thing rotating `AUTH_SECRET` does (spec §8).
  *
- *  - **`oauth_access_token` is skipped whole** (MCP access spec, Phase 3). Its
- *    rows are the `mcp` plugin's bearer and refresh tokens, stored as issued —
- *    the same reason `session` is skipped. A restore signs every connected app
- *    out; each signs in again.
- *  - **`oauth_application` is kept, with `client_secret` blanked.** The client
- *    registration is worth restoring; its secret is a credential.
+ *  - **`oauth_token` and `oauth_refresh_token` are skipped whole** (MCP access
+ *    spec, Phase 3; better-auth 1.7). They are live sign-ins tied to `session`
+ *    rows, which are skipped too — a restore signs every connected app out and
+ *    each signs in again. `oauth_client_assertion` is a short-lived replay
+ *    guard. The 1.6 plugin's `oauth_access_token`, which stored tokens as
+ *    issued, stays skipped until a migration drops it.
+ *  - **`oauth_client` is kept, with `client_secret` blanked** (and so is the
+ *    legacy `oauth_application`). The client registration is worth restoring;
+ *    its secret is a credential. `oauth_grant` (consents) is kept whole.
  *  - **`api_tokens` is kept whole.** It holds SHA-256 hashes of personal access
  *    tokens, never a token: a hash cannot be replayed, and keeping it means a
  *    restore does not silently break every assistant somebody connected.
@@ -77,16 +87,24 @@ const MIRROR_SECRETS = [
   "tokenCiphertext",
 ] as const satisfies readonly (keyof typeof notionMirrors.$inferSelect)[];
 
-/** `oauth_application` columns blanked in the export: a confidential client's secret. */
+/** `oauth_client` columns blanked in the export: a confidential client's secret. */
 const OAUTH_CLIENT_SECRETS = [
   "clientSecret",
-] as const satisfies readonly (keyof typeof oauthApplication.$inferSelect)[];
+] as const satisfies readonly (keyof typeof oauthClient.$inferSelect)[];
+
+/** The same for the legacy 1.6 `oauth_application`. */
+const LEGACY_OAUTH_CLIENT_SECRETS = [
+  "clientSecret",
+] as const satisfies readonly (keyof typeof legacyOauthApplication.$inferSelect)[];
 
 /** Tables the nightly file does not contain at all. */
 export const EXCLUDED_TABLES: ReadonlySet<string> = new Set([
   getTableName(session),
   getTableName(verification),
   getTableName(oauthAccessToken),
+  getTableName(oauthRefreshToken),
+  getTableName(oauthClientAssertion),
+  getTableName(legacyOauthAccessToken),
 ]);
 
 /**
@@ -176,7 +194,8 @@ export function isRetentionBound(table: PgTable): boolean {
 const REDACTED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   [getTableName(account)]: ACCOUNT_SECRETS,
   [getTableName(notionMirrors)]: MIRROR_SECRETS,
-  [getTableName(oauthApplication)]: OAUTH_CLIENT_SECRETS,
+  [getTableName(oauthClient)]: OAUTH_CLIENT_SECRETS,
+  [getTableName(legacyOauthApplication)]: LEGACY_OAUTH_CLIENT_SECRETS,
 };
 
 /**

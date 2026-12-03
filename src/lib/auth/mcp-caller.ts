@@ -2,7 +2,7 @@ import "server-only";
 
 import { timingSafeEqual } from "node:crypto";
 import { API_TOKEN_PREFIX, displayPrefix, hashApiToken } from "./api-token-format";
-import { READ_ONLY_SCOPE } from "./config";
+import { isReadOnlyGrant } from "./oauth-scopes";
 import { anonymousIdentity, evaluateUser, type Identity } from "./identity";
 import { findApiTokenByHash, findOAuthAccessToken, touchApiToken, type BearerUser } from "../data/api-tokens";
 
@@ -109,7 +109,7 @@ async function resolveOAuthToken(token: string): Promise<McpAuthResult> {
   if (!identity.ok) return { ok: false, reason: identity.reason };
   return {
     ok: true,
-    caller: { identity: identity.identity, readOnly: found.scopes.includes(READ_ONLY_SCOPE), via: "oauth" },
+    caller: { identity: identity.identity, readOnly: isReadOnlyGrant(found.scopes), via: "oauth" },
   };
 }
 

@@ -8,6 +8,7 @@ import {
   chatProposals,
   oauthAccessToken,
   oauthConsent,
+  oauthRefreshToken,
   pendingTools,
   projects,
   session,
@@ -133,11 +134,15 @@ export async function removeUserAccount(
       .delete(oauthAccessToken)
       .where(eq(oauthAccessToken.userId, target.id))
       .returning({ clientId: oauthAccessToken.clientId });
+    const refreshes = await tx
+      .delete(oauthRefreshToken)
+      .where(eq(oauthRefreshToken.userId, target.id))
+      .returning({ clientId: oauthRefreshToken.clientId });
     const consents = await tx
       .delete(oauthConsent)
       .where(eq(oauthConsent.userId, target.id))
       .returning({ clientId: oauthConsent.clientId });
-    const grants = new Set([...oauthTokens, ...consents].map((row) => row.clientId)).size;
+    const grants = new Set([...oauthTokens, ...refreshes, ...consents].map((row) => row.clientId)).size;
 
     await tx.delete(account).where(eq(account.userId, target.id));
     await tx.delete(user).where(eq(user.id, target.id));
