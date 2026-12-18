@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "demo-pass-dev",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DATABASE_URL=",
+        "PGLITE_DATA_DIR=",
+        "AUTH_SECRET=local-demo-pass-screenshots-only",
+        "AUTH_BASE_URL=http://localhost:3371",
+        "DEV_AUTO_SIGN_IN=1",
+        "DEV_AUTO_SIGN_IN_EMAIL=isaac@cornell.edu",
+        "NEXT_TELEMETRY_DISABLED=1",
+        "npx",
+        "next",
+        "dev",
+        "--webpack",
+        "-p",
+        "3371"
+      ],
+      "port": 3371
+    }
+  ]
+}
