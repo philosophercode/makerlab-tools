@@ -165,3 +165,13 @@ and the rules: `docs/architecture/testing.md`.
 - The in-memory rate limiter is a per-process singleton; it resets on cold start (fine for abuse prevention). Upstash backs it only when **both** `UPSTASH_REDIS_REST_*` vars are set, and when Upstash cannot answer the limiter falls back to the in-memory counter rather than allowing the request.
 - Python scripts under `scripts/` use Node with `--experimental-strip-types`; they are migration/maintenance tools, not part of the app build.
 - **Agent worktrees sit inside the app root.** `.claude/worktrees/` holds full checkouts of this repo. `tsconfig.json`, ESLint, the vitest unit project and the build trace ignore `.claude/`, but `@workflow/vitest` scans the whole root (dot folders included, no exclude option), so finished worktrees should be pruned.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
