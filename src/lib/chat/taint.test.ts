@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { toAiTools } from "../capabilities/chat-adapter";
 import type { Capability } from "../capabilities/types";
-import { markOutsideReads, newTurnState, OUTSIDE_CONTENT_TOOLS, readsOutsideContent } from "./taint";
+import { markOutsideReads, newTurnState, OUTSIDE_CONTENT_TOOLS, outsideReadMiddleware, readsOutsideContent } from "./taint";
 
 /**
  * Taint (assistant–GUI parity spec §8.4): a turn that called a tool returning
@@ -55,4 +55,40 @@ it("marks the turn from a finished step that called exa_search", () => {
 it("starts tainted when the route put outside text in the prompt (attached manuals, a curation record)", () => {
   expect(newTurnState().readOutside).toBe(false);
   expect(newTurnState({ outsideInPrompt: true }).readOutside).toBe(true);
+});
+
+describe("outsideReadMiddleware", () => {
+  /** Run `parts` through the middleware and report the turn's flag as each part comes out. */
+  async function flagsAsPartsPass(parts: object[]) {
+    const turn = newTurnState();
+    const wrapStream = outsideReadMiddleware(turn).wrapStream;
+    const doStream = async () => ({
+      stream: new ReadableStream({
+        start(controller) {
+          for (const part of parts) controller.enqueue(part);
+          controller.close();
+        },
+      }),
+    });
+    // Only `doStream` is read.
+    const result = await wrapStream?.({ doStream, params: {}, model: {} } as unknown as Parameters<NonNullable<typeof wrapStream>>[0]);
+    const flags: boolean[] = [];
+    const reader = (result?.stream as ReadableStream<unknown>).getReader();
+    while (!(await reader.read()).done) flags.push(turn.readOutside);
+    return flags;
+  }
+
+  it("taints the turn as a provider-executed search streams past, before the next part", async () => {
+    const flags = await flagsAsPartsPass([
+      { type: "stream-start", warnings: [] },
+      { type: "tool-call", toolCallId: "exa_1", toolName: "exa_search", input: "{}", providerExecuted: true },
+      { type: "tool-call", toolCallId: "c1", toolName: "set_person_role", input: "{}" },
+    ]);
+    expect(flags).toEqual([false, true, true]);
+  });
+
+  it("leaves the turn clean for the model's own client tool calls", async () => {
+    const flags = await flagsAsPartsPass([{ type: "tool-call", toolCallId: "c1", toolName: "set_person_role", input: "{}" }]);
+    expect(flags).toEqual([false]);
+  });
 });

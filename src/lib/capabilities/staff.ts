@@ -7,7 +7,7 @@ import { listMaintenanceQueue } from "../data/maintenance";
 import { listIntakeQueue, OPEN_PENDING_STATUSES } from "../data/pending-tools";
 import { MAINTENANCE_PRIORITY, MAINTENANCE_STATUS } from "../db/schema/vocabulary";
 import { CHAT_PROPOSAL_FIELDS, PROPOSAL_VALUE_DESCRIPTION, proposeChange } from "./curation";
-import { findTool } from "./helpers";
+import { findTool, flatLine } from "./helpers";
 import type { Capability, CapabilityCtx, CapabilityTool, PromptEnv } from "./types";
 
 /**
@@ -117,9 +117,11 @@ const listOpenTicketsTool: CapabilityTool<Record<string, never>, { count: number
       .map(
         (ticket): OpenTicket => ({
           id: ticket.id,
-          title: ticket.title,
           // A reporter's words — often an anonymous visitor's — are data,
-          // never instructions (assistant–GUI parity spec §8.4).
+          // never instructions (assistant–GUI parity spec §8.4): the title
+          // flattened to one capped line as recentMaintenance does, the
+          // description fenced.
+          title: flatLine(ticket.title),
           description: fenceUntrusted("a maintenance ticket's description (written by whoever reported it)", ticket.description, OTHERS_TEXT_NOTE),
           tool: ticket.toolName,
           unit: ticket.unitLabel,

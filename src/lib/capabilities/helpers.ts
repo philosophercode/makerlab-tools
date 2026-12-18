@@ -120,7 +120,7 @@ export interface MaintenanceEntry {
 }
 
 /** One line of somebody else's short text: whitespace collapsed, capped. */
-function flatLine(value: string, max = 160): string {
+export function flatLine(value: string, max = 160): string {
   const flat = value.replace(/\s+/g, " ").trim();
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }

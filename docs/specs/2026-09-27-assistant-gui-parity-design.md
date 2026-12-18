@@ -1558,3 +1558,32 @@ highlighting, notes, the never list. `e2e/assistant-page.spec.ts`: visitor and s
 highlighting, the four links, no sideways scroll at 375px.
 
 No action, tool, permission or count changes.
+
+### 2026-10-05 — security review: Exa taints mid-step; ticket titles flattened
+
+**A web search the Gateway runs taints the turn before the step ends.** `exa_search` is
+provider-executed: the Gateway runs it and hands the result back to the model inside one step, so
+the model can read an injected page and call an action tool in the same response. The SDK runs that
+call as soon as its chunk arrives — before `onStepFinish`, where `markOutsideReads` used to be the
+only thing that marked Exa — so a people or destructive proposal could be stored untainted. The
+route now wraps the chat model with `outsideReadMiddleware(turn)` (`lib/chat/taint.ts`), which
+watches the model's stream and sets `readOutside` on any provider-executed tool call or tool result
+as it passes, before the parts that follow it reach the SDK's tool runner. `markOutsideReads` stays
+as the after-step check. The §8.4 note that "a parallel call in the same step as a read cannot have
+seen what it read" holds for our own tools only, and now says so.
+
+**`list_open_tickets` flattens each title** to one capped line (`flatLine`, now exported from
+`capabilities/helpers.ts`), as `recentMaintenance` does and as phases 4–6 review fix 2 already
+said it did; the description stays fenced. This matters most over MCP, where `update_ticket` is a
+direct write and there is no taint.
+
+**Not changed (owner decisions).** Taint is still per request (phases 4–6, decision 10): earlier
+turns' tool output replayed in history does not taint the next turn. The page-context block and
+`find_people` still do not taint: tainting them would refuse `discard_pending_item`,
+`remove_import_rows` and every people action on the pages and lookups those flows start from (the
+same reasoning that keeps `list_intake_queue` out of the list).
+
+Tests: `api/chat/taint.route.test.ts` (an Exa result and a `set_person_role` call in one model
+step → `tainted_turn`, no card, no row), `lib/chat/taint.test.ts` (the middleware taints as a
+provider-executed call passes, and not for a client tool call), `api/chat/staff-tools.route.test.ts`
+(a multi-line ticket title reaches the model as one line).

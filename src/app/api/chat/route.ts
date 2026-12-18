@@ -11,6 +11,7 @@ import {
   type Tool,
   type UIMessage,
   type UserModelMessage,
+  wrapLanguageModel,
 } from "ai";
 import { getCatalogTool, getCatalogTools } from "../../../lib/catalog";
 import {
@@ -32,7 +33,7 @@ import {
 } from "../../../lib/chat/attached-manuals";
 import { loadToolManualsForChat } from "../../../lib/chat/tool-manuals";
 import { curationForChat, recordSearchResults } from "../../../lib/chat/curation";
-import { markOutsideReads, newTurnState } from "../../../lib/chat/taint";
+import { markOutsideReads, newTurnState, outsideReadMiddleware } from "../../../lib/chat/taint";
 import { curationCapability } from "../../../lib/capabilities/curation";
 import { loadPageContext, pageContextSection } from "../../../lib/actions/page-context";
 import { loadProposalOutcomes } from "../../../lib/chat/proposal-outcomes";
@@ -175,6 +176,9 @@ export async function POST(req: Request) {
       // every field; capabilities degrade gracefully when one is absent. The
       // identity resolved above rides along so tools record the verified caller
       // rather than a name typed into chat (auth design spec §3.4).
+      // Whether this turn read outside content (assistant–GUI parity spec §8.4):
+      // attached manuals and a curation record are in the prompt from the start.
+      const turn = newTurnState({ outsideInPrompt: manuals.length > 0 || Boolean(curation) });
       const ctx: CapabilityCtx = {
         writer,
         attachments,
@@ -183,9 +187,7 @@ export async function POST(req: Request) {
         identity,
         ...(curation ? { curation } : {}),
         ...(chatId ? { chatId } : {}),
-        // Whether this turn read outside content (assistant–GUI parity spec §8.4):
-        // attached manuals and a curation record are in the prompt from the start.
-        turn: newTurnState({ outsideInPrompt: manuals.length > 0 || Boolean(curation) }),
+        turn,
       };
 
       // Compose the system prompt + capability tools from the shared registry
@@ -210,8 +212,10 @@ export async function POST(req: Request) {
 
       const result = streamText({
         // Resolved here, inside the stream, so a misconfigured MODEL_CHAT
-        // reaches the student as the error row naming the variable.
-        model: languageModelFor("chat"),
+        // reaches the student as the error row naming the variable. Wrapped so
+        // a search the Gateway runs mid-step taints the turn before any action
+        // call later in that step runs (parity spec §8.4).
+        model: wrapLanguageModel({ model: languageModelFor("chat"), middleware: outsideReadMiddleware(turn) }),
         // Low reasoning effort and a stable prompt-cache key (performance plan,
         // quick win 2 and "Order the prompt so the provider cache can hit");
         // `MODEL_CHAT_REASONING` / `MODEL_CHAT_CACHE_KEY` override them.

@@ -39,4 +39,9 @@ export const MESSAGE_MARKDOWN: Components = {
   td: ({ children }) => <td>{children}</td>,
   pre: ({ children }) => <pre>{children}</pre>,
   code: ({ children, className }) => <code className={className}>{children}</code>,
+  // Never an <img> from the model's Markdown: its URL would be fetched with no
+  // click, so injected text could send the conversation to any server in the
+  // query string. The alt text stays; the chat's own images are drawn from
+  // data parts, never from Markdown.
+  img: ({ alt }) => (typeof alt === "string" && alt ? <span>{alt}</span> : null),
 };
