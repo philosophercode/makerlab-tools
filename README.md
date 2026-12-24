@@ -7,6 +7,7 @@ equipment in the same app. Everything is also served over MCP, so people can use
 from Claude, ChatGPT or any other AI client.
 
 **Live at the Cornell Tech MakerLAB:** <https://www.makerlabai.app> ·
+**Try the admin side on sample data:** <https://demo.makerlabai.app> ·
 **Run it for your own lab:** [`docs/fork.md`](docs/fork.md)
 
 ![A tool page: the Bambu Lab X1-Carbon, with training, PPE, manuals and its individual machines](public/product/tool-page-1280.webp)
