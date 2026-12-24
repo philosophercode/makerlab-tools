@@ -140,6 +140,12 @@
     },
     "@vercel/queue": {
       "minimatch": "^11.0.8"
+    },
+    "@workflow/core": {
+      "semver": "^7.8.6"
+    },
+    "@workflow/next": {
+      "semver": "^7.8.6"
     }
   }
 }
