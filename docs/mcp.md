@@ -190,7 +190,9 @@ Any client that speaks Streamable HTTP with JSON responses. If it supports
 OAuth, give it the sign-in address. Its discovery documents are at
 `/.well-known/oauth-protected-resource/api/mcp/signed-in` and
 `/.well-known/oauth-authorization-server` (dynamic client registration, PKCE
-with S256). Otherwise use the open address, optionally with the header
+with S256), with OpenID discovery at `/.well-known/openid-configuration`. A
+client that publishes a Client ID Metadata Document (claude.ai and VS Code do)
+needs no registration: paste the sign-in address and it connects. Otherwise use the open address, optionally with the header
 `Authorization: Bearer mlt_…`.
 
 ## Let the assistant set itself up

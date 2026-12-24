@@ -249,7 +249,6 @@ export async function countManualsByState(db: Db): Promise<ManualStateCounts> {
 // ── The library (the /admin/research list) ─────────────────────────
 
 import type { ManualLibraryRow, ManualLibraryState } from "./manual-library.ts";
-export { MANUAL_LIBRARY_STATES, type ManualLibraryRow, type ManualLibraryState } from "./manual-library.ts";
 
 /**
  * Every current manual PDF with its state (public polish: the Manuals page's

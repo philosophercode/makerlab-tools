@@ -71,8 +71,11 @@ MCP callers act as a person, with that person's role and never more
 - **OAuth** (`@better-auth/mcp` in `auth/config.ts`, better-auth 1.7 — the `oauth-provider`
   plugin configured for MCP): clients use `/api/mcp/signed-in`, whose anonymous 401 points at
   `/.well-known/oauth-protected-resource/…`; that names the issuer `<origin>/api/auth`, whose
-  metadata is at `/.well-known/oauth-authorization-server/api/auth`. Dynamic client registration
-  is on; access tokens are **opaque and stored hashed** (`disableJwtPlugin`, `hashOAuthToken`), so
+  metadata is at `/.well-known/oauth-authorization-server/api/auth`, with OpenID discovery at
+  `/.well-known/openid-configuration[/api/auth]` for clients that try that first. Dynamic client
+  registration is on, and so are Client ID Metadata Documents (`@better-auth/cimd`): a client may
+  use an HTTPS URL as its `client_id` and the provider fetches it (DNS resolved once, private
+  addresses refused, no redirects), so claude.ai or VS Code connect by pasting the server URL; access tokens are **opaque and stored hashed** (`disableJwtPlugin`, `hashOAuthToken`), so
   `findOAuthAccessToken` looks each one up and a revoke, role change or ban lands at once. The
   auth route forces `prompt=consent` on `/api/auth/oauth2/authorize` and refuses every `/oauth2/*`
   endpoint except `authorize` (GET), `token`, `register` and `revoke`. `/oauth/sign-in`, then

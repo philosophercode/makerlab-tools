@@ -68,8 +68,6 @@ const OAUTH_LOGIN_PATH = "/oauth/sign-in";
 /** Where they approve (or refuse) the client, and choose read-only. */
 const OAUTH_CONSENT_PATH = "/oauth/consent";
 
-export { WRITE_SCOPE } from "./oauth-scopes";
-
 /** 30 days. A session row lives this long unless it is refreshed or revoked. */
 export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
