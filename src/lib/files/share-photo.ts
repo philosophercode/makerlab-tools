@@ -46,7 +46,7 @@ export interface ShareRequest {
   position: number;
 }
 
-export interface ShareOptions {
+interface ShareOptions {
   db?: Db;
   store?: BlobStore;
   /** The caller: only their own uploads are copied. */
@@ -55,7 +55,7 @@ export interface ShareOptions {
   ownerIds: readonly string[];
 }
 
-export interface ShareResult {
+interface ShareResult {
   /** New rows written, one per request that landed. */
   shared: number;
   /** Requests that were refused (not the caller's, not in the batch) or failed. */

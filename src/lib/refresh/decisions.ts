@@ -37,21 +37,21 @@ import { isUndecided, type FieldProposal } from "./types";
  *    mirror is asked to catch up, as for any editor write.
  */
 
-export interface DecideCommand {
+interface DecideCommand {
   refreshId: string;
   rowRevision: string;
   decision: "accept" | "reject" | "accept_all_verified" | "reject_all";
   ids?: readonly string[];
 }
 
-export interface DecideContext {
+interface DecideContext {
   userId: string;
   canPublish: boolean;
   db?: Db;
   store?: BlobStore | null;
 }
 
-export type DecideOutcome =
+type DecideOutcome =
   | { ok: true; applied: number; warning?: InventoryWriteWarning }
   | { ok: false; error: ApplyRefusal | "not_editable" | "stale_refresh" };
 

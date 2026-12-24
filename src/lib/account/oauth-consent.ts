@@ -40,7 +40,7 @@ export type ConsentResult =
   | { ok: false; error: AccountActionError | "expired" };
 
 /** What the consent page shows about a pending authorization. */
-export interface PendingConsent {
+interface PendingConsent {
   clientId: string;
   /** The host the code goes to on Allow — what tells a real client from an impostor. */
   redirectHost: string;

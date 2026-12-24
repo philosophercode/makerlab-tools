@@ -50,7 +50,7 @@ export interface TriageUnit {
   name: string;
 }
 
-export interface TriageInput {
+interface TriageInput {
   /** What the student wrote, already trimmed and capped. */
   text: string;
   toolName: string;
@@ -132,7 +132,7 @@ export function parseTriage(text: string, units: readonly TriageUnit[]): Triage 
   };
 }
 
-export interface TriageOptions {
+interface TriageOptions {
   /** A model to use instead of the `reportTriage` job's (tests). */
   model?: LanguageModel;
   timeoutMs?: number;

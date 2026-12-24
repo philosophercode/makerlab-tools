@@ -45,7 +45,7 @@ import { fenceUntrusted, inlineText, OTHERS_TEXT_NOTE } from "../web/fence";
 
 /** The kinds of row a page's selection can hold. */
 export const SELECTION_KINDS = ["maintenance_log", "feedback", "project", "tool", "pending_tool"] as const;
-export type SelectionKind = (typeof SELECTION_KINDS)[number];
+type SelectionKind = (typeof SELECTION_KINDS)[number];
 
 /** The most selected rows one message carries (§3.6). */
 export const MAX_SELECTION = 50;

@@ -33,7 +33,7 @@ import { ticketRef } from "./ticket-ref";
 
 export type QuickReportError = "invalid_input" | "unknown_tool" | "write_failed";
 
-export interface QuickReport {
+interface QuickReport {
   /** The tool's slug (or id). */
   tool: string;
   /** The unit the student chose, or that the scanned label named. Not trusted until it matches. */
@@ -100,14 +100,14 @@ function describeQuickReport(text: string, triage: Triage | null, unitSource: Un
   return `${text}\n\n${notes.join(" ")}`;
 }
 
-export interface QuickReportFiled {
+interface QuickReportFiled {
   /** The ticket's short reference ({@link ticketRef}). */
   ref: string;
   /** The unit the ticket landed on, by name, or null for the tool as a whole. */
   unit: string | null;
 }
 
-export interface FileQuickReportOptions {
+interface FileQuickReportOptions {
   /** A triage model to use instead of the job's (tests). */
   model?: LanguageModel;
 }

@@ -18,7 +18,7 @@ export interface DemoPassState {
 }
 
 /** The ledger columns a state is built from (`DemoPassLedger`). */
-export interface DemoPassLedgerLike {
+interface DemoPassLedgerLike {
   id: string;
   passExpiresAt: Date;
   spentUsd: number;

@@ -22,7 +22,7 @@ import type { AdminGateError } from "./action-result";
  */
 
 /** What the gate answers. A refusal is a value the island can render. */
-export type AdminGate =
+type AdminGate =
   | { ok: true; identity: Identity }
   | { ok: false; error: AdminGateError };
 

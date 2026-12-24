@@ -40,7 +40,7 @@ import type { KioskFeatured, KioskSnapshot, KioskTicketCounts } from "./types";
  * The snapshot as cached: everything but the QR target, which depends on the
  * request's origin, and who is on shift, which depends on the clock.
  */
-export type KioskSnapshotData = Omit<KioskSnapshot, "askUrl" | "onShift">;
+type KioskSnapshotData = Omit<KioskSnapshot, "askUrl" | "onShift">;
 
 const DESCRIPTION_MAX = 180;
 

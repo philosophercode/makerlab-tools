@@ -189,7 +189,7 @@ export const PERMISSIONS: Permission[] = Object.entries(statement).flatMap(
 );
 
 /** The roles that can actually hold something. `anonymous` is never one. */
-export type GrantedRole = keyof typeof roles;
+type GrantedRole = keyof typeof roles;
 
 /** True when `role` names a role in the declaration. */
 export function isGrantedRole(role: Role | null | undefined): role is GrantedRole {

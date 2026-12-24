@@ -34,13 +34,13 @@ import { findAttachmentsByIds, markAttachmentPublic } from "../data/attachments"
 /** Where promoted photos go — the same prefix a tool photo uploaded directly uses. */
 const PUBLIC_PREFIX = "uploads/tool/";
 
-export interface PromoteOptions {
+interface PromoteOptions {
   db?: Db;
   /** The Blob seam. Defaults to the real store when one is configured. */
   store?: BlobStore;
 }
 
-export interface PromoteResult {
+interface PromoteResult {
   /** Rows now public and pointing at their public copy. */
   promoted: number;
   /** Rows left private because a step before "mark public" failed. */

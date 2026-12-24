@@ -19,7 +19,7 @@ import { deliveryFor, loadPreferences } from "./preferences.ts";
 /** Bounded like every read (Article 4): a lab's staff is a handful, not thousands. */
 const MAX_STAFF = 200;
 
-export interface RecipientCheck {
+interface RecipientCheck {
   ok: boolean;
   /** Why not, when not. */
   reason?: "no_permission" | "pref_off";

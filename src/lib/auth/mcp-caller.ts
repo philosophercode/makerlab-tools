@@ -54,7 +54,7 @@ export type McpAuthRefusal =
   | "account_suspended"
   | "unavailable";
 
-export type McpAuthResult = { ok: true; caller: McpCaller } | { ok: false; reason: McpAuthRefusal };
+type McpAuthResult = { ok: true; caller: McpCaller } | { ok: false; reason: McpAuthRefusal };
 
 
 /** Resolve the caller. Never throws. */

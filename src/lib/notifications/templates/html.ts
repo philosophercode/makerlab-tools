@@ -52,7 +52,7 @@ export function excerpt(value: string, max = EXCERPT_MAX): string {
   return oneLine(value, max);
 }
 
-export interface LayoutInput {
+interface LayoutInput {
   /** The site's origin, for the logo and every link. */
   origin: string;
   /** Plain text: escaped here. */

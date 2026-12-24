@@ -12,7 +12,7 @@ import { SUGGEST_ITEMS_PER_LEDGER_ROW } from "./limits.ts";
  * Pure and client-safe.
  */
 
-export interface AllowanceGrant {
+interface AllowanceGrant {
   extraItems: number;
   expiresAt: Date | string;
 }

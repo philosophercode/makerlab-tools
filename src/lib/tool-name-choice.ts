@@ -35,7 +35,7 @@ import {
  */
 
 /** What a display name is chosen from. */
-export interface NameCandidate {
+interface NameCandidate {
   /** The model's display name, as it answered; null when there is none. */
   answer?: string | null;
   /** The long name the tool is known by: its official name, else its current name. */

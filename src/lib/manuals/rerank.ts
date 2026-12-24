@@ -38,7 +38,7 @@ export function defaultRerankTarget(): RerankTarget | null {
   return { model: rerankingModelFor("rerank") };
 }
 
-export interface Reranked {
+interface Reranked {
   /** Indexes into the documents given, best first, with the reranker's score. */
   order: { index: number; score: number }[];
   /** Dollars the Gateway reported; null when it reported none. */

@@ -50,7 +50,7 @@ export interface TurnInput {
   locale?: string | null;
 }
 
-export interface TurnUsageOutput {
+interface TurnUsageOutput {
   events: UsageEvent[];
   gap: UsageGapInput | null;
 }

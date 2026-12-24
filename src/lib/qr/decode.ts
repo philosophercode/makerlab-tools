@@ -17,7 +17,7 @@ import { loadRgba, type RgbaImage } from "../research/images/pixels";
  * **Never throws**: a photo that cannot be read has no codes.
  */
 
-export interface DecodeOptions {
+interface DecodeOptions {
   /** Wall-clock budget for one image, in ms. A pass already running finishes. */
   budgetMs?: number;
   /** Files larger than this are not decoded at all. */

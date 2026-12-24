@@ -84,7 +84,7 @@ export interface StarterAnswerRun {
   usage: { inputTokens: number; outputTokens: number; cachedInputTokens: number; gatewayCost: number | null };
 }
 
-export interface RunStarterAnswerInput {
+interface RunStarterAnswerInput {
   question: string;
   /** The chip's tool (id), or null for a general chip asked off a tool page. */
   toolId: string | null;

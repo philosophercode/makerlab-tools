@@ -67,7 +67,7 @@ export interface ProposeTool {
   hasCover: boolean;
 }
 
-export interface ProposeInput {
+interface ProposeInput {
   tool: ProposeTool;
   research: ResearchResult;
   /** Whether the admin asked for description rewrites on this run (§5.1). */

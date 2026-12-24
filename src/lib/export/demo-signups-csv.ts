@@ -12,7 +12,7 @@ import { toCsv, type CsvValue } from "./csv.ts";
  * like the tools CSV: it is a working file for staff, not a page.
  */
 
-export interface DemoSignupCsvRecord {
+interface DemoSignupCsvRecord {
   name: string;
   email: string;
   institution: string;

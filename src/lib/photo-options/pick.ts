@@ -29,7 +29,7 @@ import type { ToolWriteContext } from "../inventory/tool-transaction";
  *   was written, so it is a refusal, and the person picks another.
  */
 
-export type PickPhotoRefusal = "invalid_field" | "not_found" | "photo_unavailable";
+type PickPhotoRefusal = "invalid_field" | "not_found" | "photo_unavailable";
 
 export async function pickPhotoOption(
   context: ToolWriteContext,

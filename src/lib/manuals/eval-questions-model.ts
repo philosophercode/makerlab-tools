@@ -72,7 +72,7 @@ interface GeneratedQuestion {
 }
 
 /** Why a question the model wrote was dropped. */
-export type RejectReason =
+type RejectReason =
   | "unknown_passage"
   | "not_answerable"
   | "length"

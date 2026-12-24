@@ -33,7 +33,7 @@ import {
  * checked: they are the lab's record, not the model's words.
  */
 
-export interface GuardResult {
+interface GuardResult {
   /** What survived, with only known cites. */
   draft: SkillDraft;
   removed: RemovedItem[];
