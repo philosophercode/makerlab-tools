@@ -51,7 +51,7 @@ import { PHOTOS_DIR, type EvalCaller, type EvalCase, type EvalTurn } from "./cas
 export { stubLiveReads, stubWrites };
 
 /** What the assistant is given for one case. */
-export interface ComposedCase {
+interface ComposedCase {
   system: string;
   tools: Record<string, Tool>;
   /**

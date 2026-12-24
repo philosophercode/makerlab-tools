@@ -250,7 +250,7 @@ export function streamingTextModel(text: string): MockLanguageModelV3 {
   return textModel(text);
 }
 
-export interface StubToolCall {
+interface StubToolCall {
   toolName: string;
   input: unknown;
   toolCallId?: string;
