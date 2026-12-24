@@ -147,7 +147,7 @@ export function parseBackfillAnswer(text: string): string[] {
 // ── Cost ────────────────────────────────────────────────────────────
 
 /** Luna's Gateway list prices, USD per million tokens (gateway spec §1). */
-export const LUNA_PRICE = { inputPerM: 0.1, outputPerM: 0.5 } as const;
+const LUNA_PRICE = { inputPerM: 0.1, outputPerM: 0.5 } as const;
 /** A generous guess at one answer, reasoning included: Luna reasons a few hundred tokens on a small task. */
 export const ESTIMATED_OUTPUT_TOKENS = 600;
 

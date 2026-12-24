@@ -25,7 +25,7 @@ import type { Messages } from "./messages";
  */
 
 /** Dotted paths: a whole namespace ("chat") or one subtree or key ("admin.nav"). */
-export const PUBLIC_CLIENT_MESSAGES = [
+const PUBLIC_CLIENT_MESSAGES = [
   "nav",
   "status",
   "ui",
