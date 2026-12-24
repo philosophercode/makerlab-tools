@@ -96,7 +96,7 @@ export function parseArgs(argv: readonly string[]): BackfillOptions {
 // ── What the model is shown ─────────────────────────────────────────
 
 /** The part of a tool the questions are written from — nothing else about it. */
-export interface StarterSource {
+interface StarterSource {
   id: string;
   slug: string;
   name: string;
@@ -205,13 +205,13 @@ export async function loadStarterSources(
   }));
 }
 
-export type ToolOutcome =
+type ToolOutcome =
   | { status: "written" | "would_write"; questions: string[] }
   | { status: "no_questions" }
   | { status: "skipped"; reason: "conflict" | "not_found" | "already_has_questions" | "invalid_field" | "duplicate_name" }
   | { status: "failed"; error: string };
 
-export interface BackfillReport {
+interface BackfillReport {
   tools: { source: StarterSource; outcome: ToolOutcome }[];
   usage: {
     inputTokens: number;
@@ -225,7 +225,7 @@ export interface BackfillReport {
   };
 }
 
-export interface RunBackfillInput {
+interface RunBackfillInput {
   db: Db;
   model: LanguageModel;
   sources: readonly StarterSource[];

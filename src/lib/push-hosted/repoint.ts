@@ -27,7 +27,7 @@ import { planTables, schemaTables } from "./tables.ts";
  * **Dry run by default.** `apply` updates the rows in one transaction.
  */
 
-export interface RepointOptions {
+interface RepointOptions {
   target: SqlClient;
   /** The deployment's store hosts (`storeHosts` in `target-env.ts`). Required: without them nothing is foreign. */
   targetHosts: readonly string[];
@@ -35,7 +35,7 @@ export interface RepointOptions {
   log?: (line: string) => void;
 }
 
-export interface RepointChange {
+interface RepointChange {
   table: string;
   column: string;
   /** Primary key values of the row. */
@@ -44,7 +44,7 @@ export interface RepointChange {
   urls: [string, string][];
 }
 
-export interface RepointReport {
+interface RepointReport {
   changes: RepointChange[];
   /** Old-store URLs with no single current copy: `none` or `ambiguous`. */
   unmatched: { url: string; reason: "none" | "ambiguous"; where: string }[];

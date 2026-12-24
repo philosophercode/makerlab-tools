@@ -9,8 +9,8 @@ import * as schema from "../db/schema/index.ts";
  * Derived from the Drizzle schema rather than listed, for the reason the
  * nightly backup gives (`src/lib/cron/backup.ts`): a table added later is
  * copied because it exists, not because somebody remembered. The same policy
- * decides what stays behind — `session`, `verification` and
- * `oauth_access_token` are live sign-ins and never travel; secret columns
+ * decides what stays behind — `session`, `verification` and the OAuth
+ * tokens are live sign-ins and never travel; secret columns
  * (`account`'s OAuth tokens, the mirror's Notion token, an OAuth client's
  * secret) are blanked (`src/lib/cron/backup-policy.ts`).
  */

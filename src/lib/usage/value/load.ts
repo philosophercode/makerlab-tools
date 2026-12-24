@@ -42,7 +42,7 @@ async function readValueAssumptions(labHoursText: string, options: { db?: Db } =
   };
 }
 
-export interface LoadValueReportInput {
+interface LoadValueReportInput {
   /** The page's query string; `{}` for the current term. */
   search: Record<string, string | string[] | undefined>;
   timeZone: string;

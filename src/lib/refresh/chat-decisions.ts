@@ -42,7 +42,7 @@ import type { FieldProposal } from "./types";
  * - Expired (older than seven days) and already-decided cards are refused.
  */
 
-export interface ChatDecisionContext {
+interface ChatDecisionContext {
   userId: string;
   canEditTools: boolean;
   canApprove: boolean;
@@ -51,7 +51,7 @@ export interface ChatDecisionContext {
   store?: BlobStore | null;
 }
 
-export type ChatDecisionOutcome =
+type ChatDecisionOutcome =
   | { id: string; status: "accepted" | "rejected"; proposal: FieldProposal; warning?: InventoryWriteWarning }
   | { id: string; status: "conflict"; proposal: FieldProposal }
   | { id: string; status: "refused"; error: string };

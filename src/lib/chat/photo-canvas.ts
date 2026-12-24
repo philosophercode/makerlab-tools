@@ -8,7 +8,7 @@
  */
 
 /** An `OffscreenCanvas` where there is one (off the DOM), else a `<canvas>`. */
-export type PhotoCanvas = OffscreenCanvas | HTMLCanvasElement;
+type PhotoCanvas = OffscreenCanvas | HTMLCanvasElement;
 
 type Context2D = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
 

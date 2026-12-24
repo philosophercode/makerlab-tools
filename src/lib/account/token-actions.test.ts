@@ -19,7 +19,7 @@ import { eq } from "drizzle-orm";
 import { resetAuthForTests } from "../auth/config";
 import { hashApiToken } from "../auth/api-token-format";
 import { getDb, resetDbForTests } from "../db/client";
-import { apiTokens, auditEvents, oauthAccessToken, oauthApplication } from "../db/schema/index";
+import { apiTokens, auditEvents, oauthAccessToken, oauthClient, oauthConsent } from "../db/schema/index";
 import { signInAsNew } from "../../../test/utils/session";
 import { createToken, revokeApp, revokeToken } from "./token-actions";
 
@@ -40,7 +40,8 @@ beforeEach(async () => {
   await db.delete(apiTokens);
   await db.delete(auditEvents);
   await db.delete(oauthAccessToken);
-  await db.delete(oauthApplication);
+  await db.delete(oauthConsent);
+  await db.delete(oauthClient);
 });
 
 afterAll(() => resetDbForTests());
@@ -134,17 +135,19 @@ describe("revokeApp", () => {
   it("disconnects an OAuth client for the caller and audits it", async () => {
     const me = await signIn("actions-app@cornell.edu");
     const db = await getDb();
-    await db.insert(oauthApplication).values({ id: "app-x", clientId: "client-x", name: "Claude", redirectUrls: "https://claude.ai/cb", type: "public" });
+    await db.insert(oauthClient).values({ id: "app-x", clientId: "client-x", name: "Claude", redirectUris: ["https://claude.ai/cb"] });
     await db.insert(oauthAccessToken).values({
       id: "at-x",
-      accessToken: "access-x",
-      accessTokenExpiresAt: new Date(Date.now() + 3600_000),
+      token: "hash-of-access-x",
+      expiresAt: new Date(Date.now() + 3600_000),
       clientId: "client-x",
       userId: me.user.id,
-      scopes: "openid",
+      scopes: ["openid"],
     });
+    await db.insert(oauthConsent).values({ id: "c-x", clientId: "client-x", userId: me.user.id, scopes: ["openid"] });
     expect(await revokeApp("client-x")).toEqual({ ok: true });
     expect(await db.select().from(oauthAccessToken)).toHaveLength(0);
+    expect(await db.select().from(oauthConsent)).toHaveLength(0);
     const [event] = await db.select().from(auditEvents);
     expect(event).toMatchObject({ action: "token.revoked", subjectType: "oauth_client", subjectId: "client-x", detail: { kind: "oauth", name: "Claude" } });
   });

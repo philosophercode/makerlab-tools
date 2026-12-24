@@ -27,7 +27,7 @@ export async function qrPng(text: string, size = 400): Promise<Buffer> {
   return toBuffer(text, { type: "png", width: size, margin: 4, errorCorrectionLevel: "H" });
 }
 
-export interface PhotoOptions {
+interface PhotoOptions {
   /** The frame, as a phone photo. */
   width?: number;
   height?: number;

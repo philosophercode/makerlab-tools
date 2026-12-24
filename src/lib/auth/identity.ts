@@ -139,7 +139,7 @@ export const resolveIdentityFromHeaders = cache(async (): Promise<Identity> => {
 });
 
 /** What Better Auth hands back. Typed structurally so no library type leaks out. */
-export interface SessionResult {
+interface SessionResult {
   user: {
     id: string;
     email: string;
@@ -180,7 +180,7 @@ function identityFromSession(result: SessionResult | null | undefined): Identity
 }
 
 /** Why a user row may not act, when it may not. */
-export type UserRefusal = "out_of_domain" | "banned" | "no_role";
+type UserRefusal = "out_of_domain" | "banned" | "no_role";
 
 /**
  * The rules every credential shares — a session cookie, a personal access

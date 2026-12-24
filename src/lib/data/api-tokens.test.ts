@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { eq, sql } from "drizzle-orm";
 import { getDb, resetDbForTests } from "../db/client";
-import { apiTokens, oauthAccessToken, oauthApplication, oauthConsent } from "../db/schema/index";
+import { apiTokens, oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken } from "../db/schema/index";
+import { hashOAuthToken } from "../auth/api-token-format";
 import { hashApiToken } from "../auth/api-token-format";
 import { seedUser } from "../../../test/utils/session";
 import {
@@ -28,8 +29,9 @@ beforeEach(async () => {
   const db = await getDb();
   await db.delete(apiTokens);
   await db.delete(oauthAccessToken);
+  await db.delete(oauthRefreshToken);
   await db.delete(oauthConsent);
-  await db.delete(oauthApplication);
+  await db.delete(oauthClient);
 });
 
 afterAll(() => resetDbForTests());
@@ -160,32 +162,43 @@ describe("looking a token up", () => {
 });
 
 describe("connected apps (OAuth grants)", () => {
-  async function seedGrant(userId: string, clientId: string, scopes = "openid profile") {
+  async function seedGrant(userId: string, clientId: string, scopes = "openid profile write") {
     const db = await getDb();
     await db
-      .insert(oauthApplication)
-      .values({ id: `app-${clientId}`, clientId, name: `App ${clientId}`, redirectUrls: "https://example.com/cb", type: "public" })
+      .insert(oauthClient)
+      .values({ id: `app-${clientId}`, clientId, name: `App ${clientId}`, redirectUris: ["https://example.com/cb"] })
       .onConflictDoNothing();
+    const [refresh] = await db
+      .insert(oauthRefreshToken)
+      .values({
+        id: `rt-${clientId}-${userId}`,
+        token: hashOAuthToken(`refresh-${clientId}-${userId}`),
+        expiresAt: new Date(Date.now() + 86400_000),
+        clientId,
+        userId,
+        scopes: scopes.split(" "),
+      })
+      .returning();
     await db.insert(oauthAccessToken).values({
       id: `at-${clientId}-${userId}`,
-      accessToken: `access-${clientId}-${userId}`,
-      refreshToken: `refresh-${clientId}-${userId}`,
-      accessTokenExpiresAt: new Date(Date.now() + 3600_000),
-      refreshTokenExpiresAt: new Date(Date.now() + 86400_000),
+      token: hashOAuthToken(`access-${clientId}-${userId}`),
+      expiresAt: new Date(Date.now() + 3600_000),
       clientId,
       userId,
-      scopes,
+      refreshId: refresh.id,
+      scopes: scopes.split(" "),
     });
+    await db.insert(oauthConsent).values({ id: `c-${clientId}-${userId}`, clientId, userId, scopes: scopes.split(" ") });
   }
 
-  it("lists a person's clients, read-only when the grant says so", async () => {
+  it("lists a person's clients, read-only when the grant lacks write", async () => {
     const person = await seedUser({ email: "oauth-list@cornell.edu" });
-    await seedGrant(person.id, "claude", "openid read_only");
+    await seedGrant(person.id, "claude", "openid offline_access");
     const apps = await listConnectedApps(person.id);
     expect(apps).toEqual([expect.objectContaining({ clientId: "claude", name: "App claude", readOnly: true })]);
 
     const found = await findOAuthAccessToken(`access-claude-${person.id}`);
-    expect(found).toMatchObject({ found: true, clientId: "claude", scopes: ["openid", "read_only"], expired: false });
+    expect(found).toMatchObject({ found: true, clientId: "claude", scopes: ["openid", "offline_access"], expired: false });
     expect(await findOAuthAccessToken("nope")).toEqual({ found: false });
   });
 
@@ -198,6 +211,8 @@ describe("connected apps (OAuth grants)", () => {
     expect(await revokeConnectedApp(person.id, "chatgpt")).toEqual({ ok: true, name: "App chatgpt" });
     expect(await findOAuthAccessToken(`access-chatgpt-${person.id}`)).toEqual({ found: false });
     expect((await findOAuthAccessToken(`access-chatgpt-${other.id}`)).found).toBe(true);
+    expect(await listConnectedApps(person.id)).toEqual([]);
+    expect(await listConnectedApps(other.id)).toHaveLength(1);
     expect(await revokeConnectedApp(person.id, "chatgpt")).toEqual({ ok: false, reason: "not_found" });
   });
 });

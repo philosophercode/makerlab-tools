@@ -26,7 +26,7 @@ import { renderThumbnails, thumbnailHash } from "./thumbnails.ts";
  *   match the photos — what a test or CI step runs.
  */
 
-export interface BundledThumbnailOptions {
+interface BundledThumbnailOptions {
   /** `public/tool-images`. */
   sourceDir: string;
   /** `public/tool-images/thumbs`. */
@@ -40,7 +40,7 @@ export interface BundledThumbnailOptions {
   log?: (line: string) => void;
 }
 
-export interface BundledThumbnailReport {
+interface BundledThumbnailReport {
   photos: number;
   /** Photos whose thumbnails were written (or, with `check`, would be). */
   rendered: string[];

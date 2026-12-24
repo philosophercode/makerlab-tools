@@ -12,7 +12,7 @@
  *   written beside it).
  */
 
-export interface RefreshArgs {
+interface RefreshArgs {
   apply: boolean;
   limit: number | null;
   ids: string[] | null;

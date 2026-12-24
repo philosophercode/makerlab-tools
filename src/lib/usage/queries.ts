@@ -41,7 +41,7 @@ export function insightsTimeZone(timeZone: string = labTimezone()): string {
   }
 }
 
-export interface InsightsQuery {
+interface InsightsQuery {
   days: InsightPeriod;
   includeStaff: boolean;
   timeZone: string;

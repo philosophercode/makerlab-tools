@@ -18,7 +18,7 @@ import { inspectImage } from "./inspect.ts";
  *
  * Plain Node: relative imports only.
  */
-export type UploadImageType = "image/jpeg" | "image/png" | "image/webp" | "image/gif";
+type UploadImageType = "image/jpeg" | "image/png" | "image/webp" | "image/gif";
 
 export function uploadImageType(bytes: Uint8Array): UploadImageType | null {
   const info = inspectImage(bytes);

@@ -7,7 +7,7 @@ import type { BlobCredentials } from "./target-env.ts";
  * to — so a re-run never reuses an earlier push's copy from a store that has
  * since been deleted or replaced.
  */
-export interface HostedBlobUploader extends BlobUploader {
+interface HostedBlobUploader extends BlobUploader {
   exists(pathname: string, access: "public" | "private"): Promise<boolean>;
 }
 

@@ -33,8 +33,6 @@ import type { Capability, CapabilityTool } from "./types";
  *   (`app/api/chat/stop-when.ts`), so the bubbles add no model step.
  */
 
-export { SUGGEST_REPLIES_TOOL };
-
 const input = z.object({
   replies: z
     .array(

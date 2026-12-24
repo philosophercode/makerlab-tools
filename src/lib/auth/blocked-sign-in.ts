@@ -92,7 +92,10 @@ export function redirectBlockedSignIn(
   } catch {
     return response;
   }
-  const error = url.searchParams.get("error");
+  // better-auth 1.7 puts the error's `code` (`EMAIL_NOT_ALLOWED`) in `error`
+  // and its message in `error_description`; 1.6 put the message in `error`.
+  // Compared case-insensitively, either way names the same refusal.
+  const error = url.searchParams.get("error")?.toLowerCase() ?? null;
   const target =
     error === EMAIL_BLOCKED_CODE
       ? BLOCKED_SIGN_IN_PATH

@@ -24,10 +24,9 @@ import { checkRateLimit } from "../../../../lib/rate-limit";
  *
  * **The one thing the route does decide is that some plugin HTTP endpoints are
  * not part of the public surface:** the admin plugin's (see
- * {@link isPluginAdminPath}), and two of the mcp plugin's (see
- * {@link isUnexposedMcpPath}). It also refuses to redeem an authorization code
- * that is still waiting for the person's consent (see
- * {@link refusePendingConsentCode}).
+ * {@link isPluginAdminPath}), and every OAuth provider endpoint an MCP client
+ * does not need (see {@link isUnexposedOAuthPath}). It also makes every
+ * authorization ask for consent (see {@link forceConsent}).
  */
 
 // `runtime` cannot be set when nextConfig.cacheComponents is enabled.
@@ -41,9 +40,9 @@ const ADMIN_NOT_EXPOSED = {
   code: "admin_api_not_exposed",
 };
 
-const MCP_ENDPOINT_NOT_EXPOSED = {
+const OAUTH_ENDPOINT_NOT_EXPOSED = {
   error: "This endpoint is not available over this API. Consent is given on /oauth/consent.",
-  code: "mcp_endpoint_not_exposed",
+  code: "oauth_endpoint_not_exposed",
 };
 
 async function handle(req: Request): Promise<Response> {
@@ -66,8 +65,8 @@ async function handle(req: Request): Promise<Response> {
   if (isPluginAdminPath(req)) {
     return Response.json(ADMIN_NOT_EXPOSED, { status: 403 });
   }
-  if (isUnexposedMcpPath(req)) {
-    return Response.json(MCP_ENDPOINT_NOT_EXPOSED, { status: 403 });
+  if (isUnexposedOAuthPath(req)) {
+    return Response.json(OAUTH_ENDPOINT_NOT_EXPOSED, { status: 403 });
   }
 
   const consentRedirect = forceConsent(req);
@@ -78,8 +77,6 @@ async function handle(req: Request): Promise<Response> {
   if (isSocialSignIn(req) && !hasGoogleEnv()) {
     return Response.json(NOT_CONFIGURED, { status: 503 });
   }
-  const pendingRefusal = await refusePendingConsentCode(req, auth);
-  if (pendingRefusal) return pendingRefusal;
 
   // A blocked address (auth spec amendment 2026-09-25), or one outside the
   // domain (amendment 2026-10-07), comes back from the OAuth callback as Better
@@ -94,24 +91,25 @@ async function handle(req: Request): Promise<Response> {
 /**
  * Every MCP OAuth authorization asks the person first (MCP access spec §3.4).
  *
- * The `mcp` plugin only shows its consent page when the client sends
- * `prompt=consent`; otherwise it issues a code to any registered client for
- * whoever holds a session. Registration is open (dynamic client registration
- * is how claude.ai and ChatGPT connect), so without this a page could send a
- * signed-in person's browser through `/mcp/authorize` to a redirect URI of its
- * own choosing and walk away with a grant. So an authorization request whose
- * `prompt` is not exactly `consent` is sent back to itself with `prompt=consent`
- * — one redirect, before the plugin ever sees it.
+ * The OAuth provider skips its consent page when the person already has a
+ * consent row covering the requested scopes (it records one on every Allow).
+ * Registration is open (dynamic client registration is how claude.ai and
+ * ChatGPT connect), so without this a page could send a signed-in person's
+ * browser through `/oauth2/authorize` for a client they once allowed, to a
+ * redirect URI that client registered, and come away with a fresh grant they
+ * never saw — including one wider than the read-only grant they chose. So an
+ * authorization request whose `prompt` is not exactly `consent` is sent back
+ * to itself with `prompt=consent` — one redirect, before the provider sees it.
+ * With `consent` in the prompt the provider always shows the page.
  *
- * **Exactly, not "contains".** The plugin tests `query.prompt === "consent"`;
- * any other value — `none`, `CONSENT`, `login consent`, `none consent`, or the
- * parameter given twice — skips its consent page and sends the code straight to
- * the redirect URI. So every other value, and every repeat, is replaced rather
- * than added to (security fix 2026-10-05).
+ * **Exactly, not "contains"** (security fix 2026-10-05, kept for 1.7): every
+ * other value, and every repeat, is replaced rather than added to, so `none`
+ * cannot turn the consent page into an error redirect a page could probe with,
+ * and `login` cannot stack a second prompt on it.
  */
 function forceConsent(req: Request): Response | null {
   if (req.method !== "GET") return null;
-  if (normalizedPath(req) !== `${AUTH_BASE_PATH}/mcp/authorize`) return null;
+  if (normalizedPath(req).replace(/\/+$/, "") !== `${AUTH_BASE_PATH}/oauth2/authorize`) return null;
   const url = new URL(req.url);
   const prompt = url.searchParams.getAll("prompt");
   if (prompt.length === 1 && prompt[0] === "consent") return null;
@@ -121,67 +119,41 @@ function forceConsent(req: Request): Response | null {
 }
 
 /**
- * True for the two mcp plugin endpoints the app never calls over HTTP
- * (security audit 2026-10-23):
+ * The OAuth provider endpoints an MCP client uses, by method. Everything else
+ * the provider mounts under `/oauth2/` is refused over HTTP (better-auth 1.7
+ * upgrade, extending the security audit of 2026-10-23):
  *
- * - **`/oauth2/consent`** finishes a pending authorization for *whoever's*
- *   consent code it is given. It checks that the caller has a session, not
- *   that the session is the code's owner, and it skips the read-only option and
- *   the `token.created` audit. Consent is given on `/oauth/consent`, whose
- *   server action (`decideConsent`) checks all three and calls
- *   `auth.api.oAuthConsent` in process.
- * - **`/mcp/get-session`** returns the whole token row to the holder of an
- *   access token, refresh token included, so a leaked one-hour token could
- *   renew itself indefinitely. The app resolves tokens itself
- *   (`findOAuthAccessToken`).
- *
- * Decoded and lower-cased, like {@link isPluginAdminPath}.
+ * - **`/oauth2/consent`** (and `/oauth2/continue`) would finish an
+ *   authorization without the read-only choice or the `token.created` audit.
+ *   Consent is given on `/oauth/consent`, whose server action
+ *   (`decideConsent`) calls `auth.api.oauth2Consent` in process.
+ * - **`POST /oauth2/authorize`** would carry its `prompt` in a body that
+ *   {@link forceConsent} does not rewrite, so a page could skip the consent
+ *   page for a client somebody allowed before.
+ * - The client and consent CRUD (`create-client`, `update-client`,
+ *   `delete-client`, `get-clients`, `rotate-secret`, `update-consent`, …)
+ *   would let any signed-in browser register a client with `skip_consent`, or
+ *   rewrite a grant, with no audit. "Connected apps" on `/account/tokens` is
+ *   the only way to change a grant (`revokeConnectedApp`).
+ * - `introspect`, `userinfo`, `end-session` and the rest serve OIDC relying
+ *   parties and resource servers; MCP clients use none of them, and the MCP
+ *   route resolves tokens itself (`findOAuthAccessToken`).
  */
-function isUnexposedMcpPath(req: Request): boolean {
+const EXPOSED_OAUTH_ENDPOINTS: Readonly<Record<string, readonly string[]>> = {
+  authorize: ["GET"],
+  token: ["POST"],
+  register: ["POST"],
+  revoke: ["POST"],
+};
+
+/** True for anything under `/oauth2/` that is not in {@link EXPOSED_OAUTH_ENDPOINTS}. Decoded and lower-cased, like {@link isPluginAdminPath}. */
+function isUnexposedOAuthPath(req: Request): boolean {
   const path = normalizedPath(req).replace(/\/+$/, "");
-  return path === `${AUTH_BASE_PATH}/oauth2/consent` || path === `${AUTH_BASE_PATH}/mcp/get-session`;
-}
-
-type AuthInstance = NonNullable<Awaited<ReturnType<typeof getAuth>>>;
-
-/**
- * Refuse `POST /mcp/token` for a code that still awaits consent (security
- * audit 2026-10-23).
- *
- * The plugin keeps the consent page's `consent_code` as an ordinary
- * authorization-code row marked `requireConsent`, and its token endpoint
- * never reads that mark. The client already holds its own id, redirect URI and
- * PKCE verifier, so without this check a pending code would be a grant before
- * the person pressed Allow. Allowing re-keys the row under a new code without
- * the mark, so the real exchange is untouched. The body is read from a clone;
- * the plugin still gets the original.
- */
-async function refusePendingConsentCode(req: Request, auth: AuthInstance): Promise<Response | null> {
-  if (req.method !== "POST") return null;
-  if (normalizedPath(req).replace(/\/+$/, "") !== `${AUTH_BASE_PATH}/mcp/token`) return null;
-  let code = "";
-  try {
-    const type = req.headers.get("content-type") ?? "";
-    const text = await req.clone().text();
-    const body: unknown = type.includes("json") ? JSON.parse(text) : Object.fromEntries(new URLSearchParams(text));
-    const value = (body as { code?: unknown } | null)?.code;
-    code = typeof value === "string" ? value : "";
-  } catch {
-    return null; // The plugin answers a body it cannot read.
-  }
-  if (!code) return null;
-  const row = await (await auth.$context).internalAdapter.findVerificationValue(code);
-  let pending = false;
-  try {
-    pending = Boolean(row && (JSON.parse(row.value) as { requireConsent?: unknown }).requireConsent);
-  } catch {
-    pending = false;
-  }
-  if (!pending) return null;
-  return Response.json(
-    { error: "invalid_grant", error_description: "This authorization is still waiting for consent." },
-    { status: 400 }
-  );
+  const prefix = `${AUTH_BASE_PATH}/oauth2`;
+  if (path !== prefix && !path.startsWith(`${prefix}/`)) return false;
+  const endpoint = path.slice(prefix.length + 1);
+  const methods = Object.hasOwn(EXPOSED_OAUTH_ENDPOINTS, endpoint) ? EXPOSED_OAUTH_ENDPOINTS[endpoint] : undefined;
+  return !methods || !methods.includes(req.method.toUpperCase());
 }
 
 /** True for `POST /api/auth/sign-in/social`, the one endpoint Google gates. */

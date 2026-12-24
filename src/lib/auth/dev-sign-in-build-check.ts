@@ -14,7 +14,7 @@
  *
  * No imports, so `next.config.ts` can load it without pulling the app in.
  */
-export type DevSignInBuildVerdict = "ok" | "warn" | "fail";
+type DevSignInBuildVerdict = "ok" | "warn" | "fail";
 
 export function devSignInBuildVerdict(env: Record<string, string | undefined>): DevSignInBuildVerdict {
   if (!env.DEV_AUTO_SIGN_IN) return "ok";

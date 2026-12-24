@@ -29,7 +29,7 @@ function clockFormat(timeZone: string): Intl.DateTimeFormat {
 
 const WEEKDAYS: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
-export interface LabClock {
+interface LabClock {
   /** `YYYY-MM-DD` in lab time. */
   date: string;
   /** 0 = Sunday. */

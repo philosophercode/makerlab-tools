@@ -84,7 +84,7 @@ export type ToolSkillOutcome =
       recorded: boolean;
     };
 
-export interface WriteToolSkillOptions {
+interface WriteToolSkillOptions {
   trigger: ToolSkillTrigger;
   /** Write even when the inputs have not changed (Rewrite, the backfill's `--force`). */
   force?: boolean;

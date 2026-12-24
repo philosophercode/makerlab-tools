@@ -9,19 +9,23 @@ import { RowStatus } from "../admin/RowStatus";
 
 /**
  * The consent page's buttons (MCP access spec §3.4): Allow or Deny, with
- * read-only as an option. The decision goes to a server action, which answers
+ * read-only as an option — checked and fixed when the app never asked for
+ * write access. The decision goes to a server action, which answers
  * where to send the browser — back to the app that asked, with a code or with
  * `access_denied`.
  */
 export function OAuthConsent({
-  consentCode,
+  oauthQuery,
+  canWrite,
   action,
 }: {
-  consentCode: string;
-  action: (input: { consentCode: string; accept: boolean; readOnly: boolean }) => Promise<ConsentResult>;
+  oauthQuery: string;
+  canWrite: boolean;
+  action: (input: { oauthQuery: string; accept: boolean; readOnly: boolean }) => Promise<ConsentResult>;
 }) {
   const t = useTranslations("account.oauth");
-  const [readOnly, setReadOnly] = useState(false);
+  const [chosenReadOnly, setReadOnly] = useState(false);
+  const readOnly = !canWrite || chosenReadOnly;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +33,7 @@ export function OAuthConsent({
     setBusy(true);
     setError(null);
     try {
-      const result = await action({ consentCode, accept, readOnly });
+      const result = await action({ oauthQuery, accept, readOnly });
       if (!result.ok) {
         setError(result.error === "expired" ? t("expired") : t("failed"));
         setBusy(false);
@@ -49,13 +53,14 @@ export function OAuthConsent({
           id="consent-read-only"
           className="mt-0.5"
           checked={readOnly}
+          disabled={!canWrite}
           aria-describedby="consent-read-only-hint"
           onCheckedChange={(value) => setReadOnly(value === true)}
         />
         <label htmlFor="consent-read-only" className="flex flex-col text-sm">
           <strong>{t("readOnly")}</strong>
           <span id="consent-read-only-hint" className="text-xs text-muted-foreground">
-            {t("readOnlyHint")}
+            {canWrite ? t("readOnlyHint") : t("readOnlyOnly")}
           </span>
         </label>
       </div>

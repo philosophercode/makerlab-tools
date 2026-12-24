@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { eq, sql } from "drizzle-orm";
 import { getDb, resetDbForTests } from "../db/client";
-import { apiTokens, oauthAccessToken, oauthApplication, session, user } from "../db/schema/index";
+import { apiTokens, oauthAccessToken, oauthClient, session, user } from "../db/schema/index";
+import { hashOAuthToken } from "./api-token-format";
 import { createApiToken } from "../data/api-tokens";
 import { seedUser, signInAs } from "../../../test/utils/session";
 import { resetAuthForTests } from "./config";
@@ -40,7 +41,7 @@ beforeEach(async () => {
   const db = await getDb();
   await db.delete(apiTokens);
   await db.delete(oauthAccessToken);
-  await db.delete(oauthApplication);
+  await db.delete(oauthClient);
 });
 
 afterAll(() => resetDbForTests());
@@ -141,27 +142,25 @@ describe("an OAuth access token", () => {
   async function grant(userId: string, scopes: string, expiresInMs = 3600_000) {
     const db = await getDb();
     await db
-      .insert(oauthApplication)
-      .values({ id: "app-claude", clientId: "claude-client", name: "Claude", redirectUrls: "https://claude.ai/cb", type: "public" })
+      .insert(oauthClient)
+      .values({ id: "app-claude", clientId: "claude-client", name: "Claude", redirectUris: ["https://claude.ai/cb"] })
       .onConflictDoNothing();
     const accessToken = `oauth-${userId}-${scopes.replace(/\s/g, "-")}`;
     await db.insert(oauthAccessToken).values({
       id: `at-${accessToken}`,
-      accessToken,
-      refreshToken: `rt-${accessToken}`,
-      accessTokenExpiresAt: new Date(Date.now() + expiresInMs),
-      refreshTokenExpiresAt: new Date(Date.now() + 86400_000),
+      token: hashOAuthToken(accessToken),
+      expiresAt: new Date(Date.now() + expiresInMs),
       clientId: "claude-client",
       userId,
-      scopes,
+      scopes: scopes.split(" "),
     });
     return accessToken;
   }
 
-  it("acts as the person who granted it; read_only narrows it", async () => {
+  it("acts as the person who granted it; a grant without write is read-only", async () => {
     const person = await seedUser({ email: "oauth-person@cornell.edu", role: "admin" });
-    const full = await grant(person.id, "openid profile");
-    const readOnly = await grant(person.id, "openid read_only");
+    const full = await grant(person.id, "openid profile write");
+    const readOnly = await grant(person.id, "openid profile");
 
     const a = await resolveMcpCaller(request({ authorization: `Bearer ${full}` }));
     expect(a).toMatchObject({ ok: true, caller: { via: "oauth", readOnly: false, identity: { role: "admin", userId: person.id, rateLimitKey: `user:${person.id}` } } });

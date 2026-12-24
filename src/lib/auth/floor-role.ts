@@ -76,7 +76,7 @@ import { isSuperAdminFloor } from "./super-admins";
  * forbids. The gap travels back as `audited: false` and reaches the admin as a
  * warning on a success, exactly as `actions.ts` treats its own audit writes.
  */
-export type FloorReconciliation = {
+type FloorReconciliation = {
   /** True when a row was changed. */
   changed: boolean;
   /** False when a change landed but the audit trail did not record it. */

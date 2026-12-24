@@ -40,7 +40,7 @@ export interface PromptCatalogEntry {
   categorySub?: string;
 }
 
-export interface BuiltIllustrationPrompt {
+interface BuiltIllustrationPrompt {
   /** The whole prompt sent to the image model. */
   prompt: string;
   /** The cleaned content inside the fence. */

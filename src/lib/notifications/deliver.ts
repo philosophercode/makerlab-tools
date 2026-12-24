@@ -40,7 +40,7 @@ import { signUnsubscribeToken, unsubscribeSecret } from "./unsubscribe.ts";
 
 export { MAX_SEND_ATTEMPTS };
 
-export interface DeliverOptions {
+interface DeliverOptions {
   db?: Db;
   fetchImpl?: typeof fetch;
 }

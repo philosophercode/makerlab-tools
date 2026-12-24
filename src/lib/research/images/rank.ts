@@ -101,7 +101,7 @@ export interface RankedImage extends ImageAssessment {
   manufacturer: boolean;
 }
 
-export interface Ranking {
+interface Ranking {
   /** Indexes into the images the model was shown, best first. */
   order: number[];
   /** One reason per entry of `order`, clipped to `IMAGE_REASON_MAX_CHARS`. */

@@ -25,14 +25,14 @@ const THUMBNAIL_VERSION = 1;
 /** A decoded image larger than this (in pixels) is refused rather than resized. */
 const MAX_INPUT_PIXELS = 60_000_000;
 
-export interface Rendition {
+interface Rendition {
   width: number;
   format: ThumbnailFormat;
   contentType: string;
   bytes: Uint8Array;
 }
 
-export interface RenderedThumbnails {
+interface RenderedThumbnails {
   /** The source's size after EXIF rotation. */
   width: number;
   height: number;

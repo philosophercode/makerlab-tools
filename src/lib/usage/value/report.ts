@@ -55,7 +55,7 @@ export interface ValueCounts {
   medianDaysToResolve: number | null;
 }
 
-export interface ValueMetrics {
+interface ValueMetrics {
   chatTurns: number;
   mcpLookups: number;
   mcpQuestions: number;

@@ -20,7 +20,7 @@
  * Plain Node, no imports: `next.config.ts` loads it.
  */
 
-export interface BlobImagePattern {
+interface BlobImagePattern {
   protocol: "https";
   hostname: string;
 }

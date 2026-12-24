@@ -5,10 +5,10 @@ import { decideConsent, type ConsentResult } from "../../../lib/account/oauth-co
 /**
  * The consent page's one server action (MCP access spec §3.4). It gates
  * itself in `lib/account/oauth-consent.ts`: signed in, rate-limited, and the
- * pending authorization must be the caller's own.
+ * authorization request must carry the provider's valid signature.
  */
 export async function decideConsentAction(input: {
-  consentCode: string;
+  oauthQuery: string;
   accept: boolean;
   readOnly: boolean;
 }): Promise<ConsentResult> {

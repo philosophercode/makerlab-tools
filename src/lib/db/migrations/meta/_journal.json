@@ -260,6 +260,13 @@
       "when": 1793245617592,
       "tag": "0036_photo_options",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796285830651,
+      "tag": "0037_better_auth_1_7_oauth_provider",
+      "breakpoints": true
     }
   ]
 }

@@ -32,7 +32,7 @@ export function usageEnabled(): boolean {
   return (process.env.USAGE_INSIGHT ?? "").trim().toLowerCase() !== "off";
 }
 
-export interface RecordOptions {
+interface RecordOptions {
   db?: Db;
 }
 

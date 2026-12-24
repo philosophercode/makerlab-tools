@@ -18,7 +18,7 @@ import { USER_TITLE_MAX_LENGTH, type Role } from "../db/schema/vocabulary";
 export { USER_TITLE_MAX_LENGTH };
 
 /** The fields the rule reads. A roster row and a client identity both fit. */
-export interface Titled {
+interface Titled {
   role: Role;
   title?: string | null;
 }

@@ -26,7 +26,7 @@ import { refreshBatch } from "../../workflows/refresh-batch";
  * Nothing refreshes on its own: this runs only from an admin's press.
  */
 
-export interface QueueRefreshCommand {
+interface QueueRefreshCommand {
   userId: string;
   toolIds: readonly string[];
   note: string | null;
@@ -36,7 +36,7 @@ export interface QueueRefreshCommand {
   startRun?: (requestId: string, refreshIds: string[]) => Promise<{ runId: string }>;
 }
 
-export type QueueRefreshOutcome =
+type QueueRefreshOutcome =
   | { ok: true; queued: number; skipped: number; missing: number; requestId: string; runId: string | null }
   | { ok: false; error: "too_many_tools" | "daily_limit" | "start_failed" | "not_found"; remaining?: number };
 

@@ -13,7 +13,7 @@ import type { FileUIPart, UIMessage } from "ai";
 const RECENT_PHOTO_LIMIT = 4;
 
 /** A photo waiting to be sent, as far as the model is concerned. */
-export interface VisionPhoto {
+interface VisionPhoto {
   name: string;
   /** Downscaled `data:` URL, or undefined when the browser could not encode it. */
   dataUrl?: string;

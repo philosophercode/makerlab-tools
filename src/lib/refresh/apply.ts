@@ -48,7 +48,7 @@ import { hasVerifiedEvidence, isActionable, type FieldProposal, type ProposedCov
  * chat-proposal row, triggers the mirror and archives new manuals.
  */
 
-export interface ApplyContext {
+interface ApplyContext {
   toolId: string;
   baseRevision: Revision;
   actorUserId: string | null;
@@ -70,7 +70,7 @@ export type ApplyRefusal =
   | "replaces_lab_rule"
   | "failed";
 
-export type ApplyResult =
+type ApplyResult =
   | {
       ok: true;
       /** The tool's revision after every write. */

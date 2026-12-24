@@ -26,7 +26,7 @@ import { acquirePgliteLock, releasePgliteLock } from "./pglite-lock.ts";
  */
 export const PGLITE_EXTENSIONS = { pg_trgm, vector };
 
-export interface PgliteOptions {
+interface PgliteOptions {
   /** Runs once, after migrations, on a fresh database. */
   seed?: (db: Db) => Promise<void>;
 }

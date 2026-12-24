@@ -60,7 +60,7 @@ export interface PushOptions {
   log?: (line: string) => void;
 }
 
-export interface PushReport {
+interface PushReport {
   /** False when a check failed; `problems` says why. Nothing was written. */
   ok: boolean;
   problems: string[];

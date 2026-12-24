@@ -16,7 +16,7 @@ import type { EmbeddingTarget } from "../../src/lib/manuals/embed";
  * assert batching (≤ 96 per call) and that nothing was embedded at all.
  */
 
-export interface FakeEmbeddingTarget extends EmbeddingTarget {
+interface FakeEmbeddingTarget extends EmbeddingTarget {
   calls: string[][];
 }
 

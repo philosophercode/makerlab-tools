@@ -17,7 +17,7 @@ import type { UnsubscribeClaim } from "./unsubscribe.ts";
  * - A person who no longer exists: nothing to do, answered as already off.
  * - Already off: no change and no second audit row.
  */
-export type UnsubscribeOutcome = { ok: true; changed: boolean };
+type UnsubscribeOutcome = { ok: true; changed: boolean };
 
 export async function applyUnsubscribe(claim: UnsubscribeClaim, options: { db?: Db } = {}): Promise<UnsubscribeOutcome> {
   const db = options.db ?? (await getDb());

@@ -68,8 +68,18 @@ MCP callers act as a person, with that person's role and never more
   reveal says "Save this token now…" above the token and beside **I've copied it**, and both it
   and `/mcp` offer **Copy setup prompt for your AI** (`AiSetupPrompt`), which names
   `MAKERLAB_MCP_TOKEN` and never contains a token. **Never log a token** — only `displayPrefix`.
-- **OAuth** (the `mcp` plugin in `auth/config.ts`): clients use `/api/mcp/signed-in`, whose
-  anonymous 401 points at `/.well-known/oauth-protected-resource/…`; the auth route forces
-  `prompt=consent` on `/api/auth/mcp/authorize`; `/oauth/sign-in` and `/oauth/consent` (read-only
-  there adds the `read_only` scope). Grants are listed and revoked as Connected apps. Backups skip
-  `oauth_access_token`.
+- **OAuth** (`@better-auth/mcp` in `auth/config.ts`, better-auth 1.7 — the `oauth-provider`
+  plugin configured for MCP): clients use `/api/mcp/signed-in`, whose anonymous 401 points at
+  `/.well-known/oauth-protected-resource/…`; that names the issuer `<origin>/api/auth`, whose
+  metadata is at `/.well-known/oauth-authorization-server/api/auth`. Dynamic client registration
+  is on; access tokens are **opaque and stored hashed** (`disableJwtPlugin`, `hashOAuthToken`), so
+  `findOAuthAccessToken` looks each one up and a revoke, role change or ban lands at once. The
+  auth route forces `prompt=consent` on `/api/auth/oauth2/authorize` and refuses every `/oauth2/*`
+  endpoint except `authorize` (GET), `token`, `register` and `revoke`. `/oauth/sign-in`, then
+  `/oauth/consent`, which gets the authorization request **signed** in its query string and
+  finishes it in process (`auth.api.oauth2Consent`). The `write` scope is what unlocks write
+  tools: read-only on the consent page accepts everything the client asked for except `write`
+  (the provider can only narrow scopes), and a client that never asks for `write` is read-only.
+  Grants (consent rows, `oauth_grant`) are listed and revoked as Connected apps. Backups skip
+  `oauth_token` and `oauth_refresh_token`. The 1.6 plugin's `oauth_application`,
+  `oauth_access_token` and `oauth_consent` are unread and kept until a later migration drops them.

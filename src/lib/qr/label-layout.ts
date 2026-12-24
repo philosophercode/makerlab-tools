@@ -78,7 +78,7 @@ export interface LabelContent {
   shortUrl: string;
 }
 
-export type LineKind = "name" | "unit" | "location" | "extra" | "url";
+type LineKind = "name" | "unit" | "location" | "extra" | "url";
 /** What can be left off a label that is too small for it, in the order it is dropped. */
 export type DroppableKind = LineKind | "brand";
 
@@ -431,7 +431,7 @@ export const DEFAULT_SHEET: SheetSetup = { paper: "letter", marginMm: 10, gapMm:
 export const SHEET_MARGIN_MAX_MM = 40;
 export const SHEET_GAP_MAX_MM = 20;
 
-export interface SheetGrid {
+interface SheetGrid {
   pageWidthMm: number;
   pageHeightMm: number;
   cols: number;

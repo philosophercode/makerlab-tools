@@ -14,7 +14,7 @@ import { lab } from "../lab/config.ts";
 
 const LABEL_FONT_FAMILY = "Helvetica, Arial, 'Liberation Sans', sans-serif";
 
-export interface LabelSvgOptions {
+interface LabelSvgOptions {
   /**
    * The brand image, the lab's logo as a PNG (`siteConfig.logoPng`): a path
    * for the preview, a data: URI for a file that travels.

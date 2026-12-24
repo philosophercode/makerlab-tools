@@ -53,7 +53,7 @@ interface SearchRun {
   searchTexts: SearchPageText[];
 }
 
-export interface RunOptions {
+interface RunOptions {
   /** For log lines only — never an item name. */
   requestId: string;
   reviewerNote?: string | null;

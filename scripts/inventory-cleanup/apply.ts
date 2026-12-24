@@ -51,7 +51,7 @@ export interface Change {
   detail: string;
 }
 
-export interface CleanupOptions {
+interface CleanupOptions {
   /** Write. False (the default) reads everything and writes nothing. */
   apply: boolean;
   /** Also add manuals whose link is marked low confidence. */

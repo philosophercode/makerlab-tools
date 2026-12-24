@@ -50,7 +50,7 @@ export interface LocalFileScan {
 /** What a HEAD of a foreign file's URL says: reachable, and how big. */
 export type RemoteProbe = (url: string) => Promise<{ ok: boolean; size: number; contentType: string | null }>;
 
-export interface ScanOptions {
+interface ScanOptions {
   /** The target's Blob store hosts; a public URL on any other store is foreign. Absent: nothing is foreign. */
   targetHosts?: readonly string[];
   /** Checks a foreign URL the local store cannot supply. Absent: such a row is unreachable. */

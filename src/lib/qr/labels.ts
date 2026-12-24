@@ -6,7 +6,7 @@ import { displayUrl, toolQrTargetUrl, unitQrTargetUrl } from "./urls.ts";
  * tests all derive the same way. Pure; runs under plain Node for the script.
  */
 
-export interface LabelTool {
+interface LabelTool {
   slug: string;
   name: string;
   /** Room. */

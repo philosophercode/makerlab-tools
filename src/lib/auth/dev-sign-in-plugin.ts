@@ -72,7 +72,7 @@ export function devSignInPlugin() {
               email,
               name: email.split("@")[0] || email,
               emailVerified: true,
-            });
+            }, { method: "dev-sign-in" });
             created = true;
           }
           if (!user) {

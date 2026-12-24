@@ -26,7 +26,7 @@ import {
 export { NOTIFICATION_EVENTS, NOTIFICATION_DELIVERIES };
 export type { NotificationEvent, NotificationDelivery };
 
-export interface NotificationEventDef {
+interface NotificationEventDef {
   event: NotificationEvent;
   /** Who may receive it. */
   permission: Permission;

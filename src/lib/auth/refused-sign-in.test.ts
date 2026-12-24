@@ -61,8 +61,8 @@ describe("safeRetryPath", () => {
 
   it("keeps this origin's own paths, query included", () => {
     expect(safeRetryPath("/tools/form-4")).toBe("/tools/form-4");
-    expect(safeRetryPath("/api/auth/mcp/authorize?client_id=abc&state=1")).toBe(
-      "/api/auth/mcp/authorize?client_id=abc&state=1"
+    expect(safeRetryPath("/api/auth/oauth2/authorize?client_id=abc&state=1")).toBe(
+      "/api/auth/oauth2/authorize?client_id=abc&state=1"
     );
   });
 

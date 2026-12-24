@@ -10,7 +10,7 @@ import { EXTRACTOR_VERSION } from "../../src/lib/manuals/extract";
  * (`buildDocumentPassages` with a fake embedding target).
  */
 
-export interface SeedToolInput {
+interface SeedToolInput {
   name: string;
   slug?: string;
   published?: boolean;
@@ -44,7 +44,7 @@ export interface SeedManualInput {
   ocrPages?: number[];
 }
 
-export interface SeededManual {
+interface SeededManual {
   resourceId: string;
   attachmentId: string;
   documentId: string;

@@ -8,6 +8,7 @@ import {
   chatProposals,
   oauthAccessToken,
   oauthConsent,
+  oauthRefreshToken,
   pendingTools,
   projects,
   session,
@@ -48,9 +49,9 @@ import { insertBlockedEmail } from "./blocked-emails.ts";
  * like every other module under `src/lib/data/`.
  */
 
-export type RemovalRefusal = "unknown_user" | "last_super_admin";
+type RemovalRefusal = "unknown_user" | "last_super_admin";
 
-export interface RemovedPerson {
+interface RemovedPerson {
   id: string;
   name: string;
   email: string;
@@ -58,18 +59,18 @@ export interface RemovedPerson {
 }
 
 /** How many of each credential the removal revoked. */
-export interface RevokedCounts {
+interface RevokedCounts {
   sessions: number;
   tokens: number;
   /** Distinct OAuth clients the person had granted or consented to. */
   grants: number;
 }
 
-export type RemovalResult =
+type RemovalResult =
   | { ok: true; removed: RemovedPerson; blocked: boolean; revoked: RevokedCounts }
   | { ok: false; error: RemovalRefusal };
 
-export interface RemoveUserInput {
+interface RemoveUserInput {
   userId: string;
   /** Who is removing them — the audit actor and the blocker. */
   actorUserId: string | null;
@@ -79,7 +80,7 @@ export interface RemoveUserInput {
   trail?: AuditTrail;
 }
 
-export interface RemovalOptions {
+interface RemovalOptions {
   /** A handle to use instead of {@link getDb} — tests pass an isolated one. */
   db?: Db;
 }
@@ -133,11 +134,15 @@ export async function removeUserAccount(
       .delete(oauthAccessToken)
       .where(eq(oauthAccessToken.userId, target.id))
       .returning({ clientId: oauthAccessToken.clientId });
+    const refreshes = await tx
+      .delete(oauthRefreshToken)
+      .where(eq(oauthRefreshToken.userId, target.id))
+      .returning({ clientId: oauthRefreshToken.clientId });
     const consents = await tx
       .delete(oauthConsent)
       .where(eq(oauthConsent.userId, target.id))
       .returning({ clientId: oauthConsent.clientId });
-    const grants = new Set([...oauthTokens, ...consents].map((row) => row.clientId)).size;
+    const grants = new Set([...oauthTokens, ...refreshes, ...consents].map((row) => row.clientId)).size;
 
     await tx.delete(account).where(eq(account.userId, target.id));
     await tx.delete(user).where(eq(user.id, target.id));
