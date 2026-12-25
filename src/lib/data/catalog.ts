@@ -120,9 +120,9 @@ export interface AttachmentRow {
 }
 
 /** Attachments grouped by `<owner type>:<owner id>`, each list in position order. */
-export type AttachmentIndex = Map<string, AttachmentRow[]>;
+type AttachmentIndex = Map<string, AttachmentRow[]>;
 
-export interface CatalogQueryOptions {
+interface CatalogQueryOptions {
   /** A handle to use instead of {@link getDb} — tests pass an isolated one. */
   db?: Db;
   /** Include unpublished tools. Off by default: the catalogue is published-only. */
@@ -142,7 +142,7 @@ export interface CatalogQueryOptions {
 }
 
 /** How a unit row becomes a view: with its full serial, or only the masked last four. */
-export interface UnitViewOptions {
+interface UnitViewOptions {
   /** Set `serial` (and no `serialMasked`). Only for a viewer holding `catalog.view_serials`. */
   includeSerial?: boolean;
 }

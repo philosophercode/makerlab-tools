@@ -120,15 +120,12 @@ export {
   buildSystemPrompt,
   composeChat,
 } from "./chat-adapter";
-export { registerAll, type RegisterAllOptions } from "./mcp-adapter";
-export { mcpToolAllowed, mcpToolsFor, type McpAccess } from "./mcp-access";
+export { registerAll } from "./mcp-adapter";
+export { mcpToolAllowed, mcpToolsFor } from "./mcp-access";
 export {
   describeMcpTools,
   mcpToolNamesForRole,
   tryItToolNames,
-  type McpAudience,
-  type McpToolField,
-  type McpToolSummary,
 } from "./mcp-catalog";
 
 // Who may use which capability on a session surface (spec §3.5). Client
@@ -139,17 +136,12 @@ export {
   canAddEquipment,
   capabilitiesForIdentity,
   meetsRequiredPermission,
-  type AccessSubject,
 } from "./access";
 
 // Re-export the contract types most consumers need.
 export type {
   Capability,
   CapabilityCtx,
-  CapabilityKind,
-  CapabilityTool,
-  PromptEnv,
   UploadedImage,
-  ToolCandidate,
 } from "./types";
 export { uploadedImageSchema, toolCandidateSchema } from "./types";

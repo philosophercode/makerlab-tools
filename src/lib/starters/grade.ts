@@ -303,7 +303,7 @@ function withoutSeen(checks: AnswerChecks): Omit<AnswerChecks, "seenPassages"> {
   return Object.fromEntries(Object.entries(checks).filter(([key]) => key !== "seenPassages")) as Omit<AnswerChecks, "seenPassages">;
 }
 
-export interface GradeOptions {
+interface GradeOptions {
   model?: LanguageModel;
 }
 

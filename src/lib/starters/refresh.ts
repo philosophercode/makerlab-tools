@@ -41,7 +41,7 @@ export interface CallUsage {
   gatewayCost: number | null;
 }
 
-export interface ChipReport {
+interface ChipReport {
   question: string;
   round: number;
   accepted: boolean;
@@ -52,7 +52,7 @@ export interface ChipReport {
   answerPreview: string;
 }
 
-export type ToolWriteStatus =
+type ToolWriteStatus =
   | "questions_updated"
   | "questions_unchanged"
   | "would_update"
@@ -125,7 +125,7 @@ function storedGrade(grade: StarterGrade, round: number): StoredGrade {
   };
 }
 
-export interface RefreshChipSetInput {
+interface RefreshChipSetInput {
   db: Db;
   deps: RefreshDeps;
   apply: boolean;

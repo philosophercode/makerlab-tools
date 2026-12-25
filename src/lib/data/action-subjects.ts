@@ -27,7 +27,7 @@ function uuids(ids: readonly string[]): string[] {
 
 // ── Maintenance tickets ─────────────────────────────────────────────
 
-export interface TicketSubject {
+interface TicketSubject {
   id: string;
   title: string;
   /** The live tool name, else the snapshot. Empty when the ticket names none. */

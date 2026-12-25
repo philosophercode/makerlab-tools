@@ -20,7 +20,7 @@ import type { Capability, CapabilityCtx, CapabilityTool } from "./types";
  * because "can() decides every call, even when the tool is listed" (§8).
  */
 
-export interface RegisterAllOptions {
+interface RegisterAllOptions {
   /** Who is calling, and whether their credential is read-only. */
   access: McpAccess;
   /**

@@ -31,7 +31,7 @@ import type { SeedBundle, SeedProject } from "./bundle.ts";
 
 const SEED_SOURCE_PREFIX = "projects-seed";
 
-export interface SeedOptions {
+interface SeedOptions {
   db: Db;
   bundle: SeedBundle;
   /** The bundle's `images/` directory. */
@@ -43,7 +43,7 @@ export interface SeedOptions {
   now?: Date;
 }
 
-export interface SeededProjectReport {
+interface SeededProjectReport {
   slug: string;
   title: string;
   action: "create" | "update";
@@ -54,7 +54,7 @@ export interface SeededProjectReport {
   photosDetached: number;
 }
 
-export interface SeedReport {
+interface SeedReport {
   dryRun: boolean;
   projects: SeededProjectReport[];
 }
