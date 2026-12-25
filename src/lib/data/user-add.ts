@@ -26,7 +26,7 @@ import { toUserRecord, type UserRecord } from "./users.ts";
  * like every other module under `src/lib/data/`.
  */
 
-export interface AddPersonInput {
+interface AddPersonInput {
   /** Already trimmed and lower-cased. */
   email: string;
   /** Shown until their first sign-in replaces it with their Google name. */
@@ -40,7 +40,7 @@ export interface AddPersonInput {
   trail?: AuditTrail;
 }
 
-export type AddPersonResult =
+type AddPersonResult =
   | { ok: true; person: UserRecord }
   | { ok: false; error: "duplicate_email" };
 

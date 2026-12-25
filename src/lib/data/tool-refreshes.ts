@@ -259,7 +259,7 @@ export async function loadRefreshSubject(toolId: string, options: RefreshOptions
 
 // ── Queueing ────────────────────────────────────────────────────────
 
-export type QueueRefreshResult =
+type QueueRefreshResult =
   | {
       ok: true;
       /** The refreshes created, in the order the tools were given. */
@@ -271,7 +271,7 @@ export type QueueRefreshResult =
     }
   | { ok: false; reason: "daily_limit"; remaining: number };
 
-export interface QueueRefreshInput {
+interface QueueRefreshInput {
   requestedBy: string;
   requestId: string;
   limit: number;

@@ -46,7 +46,7 @@ export interface EvaluatedGrade {
   errored?: boolean;
 }
 
-export interface RefineDeps<G extends EvaluatedGrade> {
+interface RefineDeps<G extends EvaluatedGrade> {
   /** Ask and grade one question. A thrown error counts as a failed question, not a failed run. */
   evaluate: (question: string, round: number) => Promise<G>;
   /** Write up to `need` new questions, knowing what was kept and what failed and why. */
@@ -55,7 +55,7 @@ export interface RefineDeps<G extends EvaluatedGrade> {
   failedGrade: (error: unknown) => G;
 }
 
-export interface RefineOutcome<G extends EvaluatedGrade> {
+interface RefineOutcome<G extends EvaluatedGrade> {
   /** The chip's questions after the loop, in order: kept originals, then accepted replacements, then fillers. */
   questions: string[];
   /** Every question asked, with its grade. */
@@ -65,7 +65,7 @@ export interface RefineOutcome<G extends EvaluatedGrade> {
   changed: boolean;
 }
 
-export interface RefineOptions {
+interface RefineOptions {
   max?: number;
   maxRounds?: number;
   /** Whether to write replacements at all (a general chip set proposes; the loop is the same). */

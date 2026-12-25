@@ -225,22 +225,22 @@ export type LanguageJob = {
   [K in ModelJob]: (typeof MODEL_JOBS)[K]["kind"] extends "language" ? K : never;
 }[ModelJob];
 /** The jobs that resolve to an embedding model. */
-export type EmbeddingJob = {
+type EmbeddingJob = {
   [K in ModelJob]: (typeof MODEL_JOBS)[K]["kind"] extends "embedding" ? K : never;
 }[ModelJob];
 
 /** The jobs that resolve to a reranking model. */
-export type RerankingJob = {
+type RerankingJob = {
   [K in ModelJob]: (typeof MODEL_JOBS)[K]["kind"] extends "reranking" ? K : never;
 }[ModelJob];
 
 /** The jobs that resolve to an image model (only `illustration`). */
-export type ImageJob = {
+type ImageJob = {
   [K in ModelJob]: (typeof MODEL_JOBS)[K]["kind"] extends "image" ? K : never;
 }[ModelJob];
 
 /** What an image job resolves to. */
-export type ImageModelV3 = ReturnType<GatewayProvider["imageModel"]>;
+type ImageModelV3 = ReturnType<GatewayProvider["imageModel"]>;
 
 /** What a language job resolves to — the provider-neutral V3 model interface. */
 type LanguageModelV3 = ReturnType<GatewayProvider["languageModel"]>;
@@ -329,10 +329,10 @@ export function modelIdFor(job: ModelJob): string {
 }
 
 /** A job's service tier setting: `"default"` sends no hint. */
-export type ServiceTierSetting = "default" | "flex" | "priority";
+type ServiceTierSetting = "default" | "flex" | "priority";
 
 /** The tier the Gateway is asked for — {@link ServiceTierSetting} without `"default"`. */
-export type GatewayServiceTier = Exclude<ServiceTierSetting, "default">;
+type GatewayServiceTier = Exclude<ServiceTierSetting, "default">;
 
 const SERVICE_TIER_SETTINGS: readonly ServiceTierSetting[] = ["default", "flex", "priority"];
 
@@ -370,7 +370,7 @@ export function providerOptionsFor(job: ModelJob): { gateway: { serviceTier: Gat
 }
 
 /** A chat reasoning-effort setting: `"default"` sends no hint, leaving the provider's own. */
-export type ChatReasoningSetting = "default" | "none" | "minimal" | "low" | "medium" | "high";
+type ChatReasoningSetting = "default" | "none" | "minimal" | "low" | "medium" | "high";
 
 const CHAT_REASONING_SETTINGS: readonly ChatReasoningSetting[] = ["default", "none", "minimal", "low", "medium", "high"];
 
@@ -425,7 +425,7 @@ function chatPromptCacheKey(): string | null {
 
 /** What {@link chatProviderOptions} returns. */
 // A type alias, not an interface: the AI SDK's `providerOptions` wants an index signature.
-export type ChatProviderOptions = {
+type ChatProviderOptions = {
   gateway?: { serviceTier: GatewayServiceTier };
   openai?: { reasoningEffort?: Exclude<ChatReasoningSetting, "default">; promptCacheKey?: string };
 };

@@ -36,7 +36,7 @@ export interface NewDemoSignup {
 }
 
 /** The pass a sign-up holds: no name, no email, no answers. */
-export interface DemoPassLedger {
+interface DemoPassLedger {
   id: string;
   passExpiresAt: Date;
   /** Dollars charged so far. */

@@ -30,7 +30,7 @@ const TOP_TOOLS = 5;
 type Num = number | string | null;
 const n = (value: Num | undefined) => Number(value ?? 0);
 
-export interface ValueCountsQuery {
+interface ValueCountsQuery {
   start: Date;
   end: Date;
   /** The period's lab dates, for the tables that store a lab date (tickets). */

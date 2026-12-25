@@ -60,7 +60,7 @@ export type GuardedFetchResult =
       detail?: string;
     };
 
-export interface GuardedFetchOptions {
+interface GuardedFetchOptions {
   signal: AbortSignal;
   maxBytes: number;
   /**

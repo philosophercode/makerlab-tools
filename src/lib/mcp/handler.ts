@@ -29,7 +29,7 @@ import { siteConfig } from "../site-config";
  * no sessions, no SSE — what works on serverless.
  */
 
-export interface McpHandlerOptions {
+interface McpHandlerOptions {
   /** Answer an anonymous caller 401 + `WWW-Authenticate` instead of the public tools. */
   requireSignIn: boolean;
   /** The path this handler serves — the protected resource the metadata names. */

@@ -24,7 +24,7 @@ import { visibleOnShift, type ShiftRow } from "./names";
  * somebody on shift past the time they picked.
  */
 
-export interface RosterEntry extends ShiftRow {
+interface RosterEntry extends ShiftRow {
   endsAt: string;
 }
 
